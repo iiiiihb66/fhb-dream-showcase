@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Fu Hongbo (FHB) — Sites for waking. Worlds for dreaming.</title>
+  <meta name="description" content="Portfolio of Fu Hongbo (FHB) — AI Systems, 3D & Interactive Designer. Read it awake, or float through it in a 3D dream." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><polygon points='16,2 28,16 16,30 4,16' fill='%236c48e8'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <!-- Preloader Curtain -->
+  <div id="preloader" class="preloader" aria-label="Loading FHB Portfolio">
+    <div class="preloader-inner">
+      <div class="preloader-top aw-label">
+        <span>FU HONGBO · ARCHIVE</span>
+        <span>WAKING / DREAMING</span>
+      </div>
+      <div class="preloader-center">
+        <div class="preloader-shard-mark" aria-hidden="true"></div>
+        <div id="preloader-count" class="preloader-count">000</div>
+        <button id="preloader-enter" class="preloader-enter" type="button" disabled>
+          <span>[ Enter ]</span>
+        </button>
+        <p class="preloader-sub">Read it awake, or dive into a 3D dream · 醒时阅览，或潜入三维梦境</p>
+      </div>
+      <div class="preloader-bottom aw-label">
+        <span>AUDIO READY</span>
+        <span>BEIJING · 2026</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fixed 3D Refractive Crystal Shard Canvas (Floats across Waking Mode & drives Portal Dive) -->
+  <canvas id="shard-canvas" class="shard-canvas" aria-hidden="true"></canvas>
+
+  <!-- Portal Dive Interlude Veil -->
+  <div id="portal-veil" class="portal-veil" aria-hidden="true">
+    <div class="portal-veil-core">
+      <span class="portal-pulse"></span>
+      <span id="portal-veil-text" class="aw-label">Falling asleep…</span>
+    </div>
+  </div>
+
+  <!-- Custom Magnetic Cursor (Desktop) -->
+  <div id="custom-cursor" class="custom-cursor" aria-hidden="true">
+    <span class="cursor-dot"></span>
+    <span class="cursor-pill"></span>
+  </div>
+
+  <!-- Fixed Top Editorial Navigation -->
+  <header id="top-nav" class="top-nav aw-grid aw-label">
+    <a class="nav-brand" href="#top" data-cursor="Top">
+      <span class="nav-mark" aria-hidden="true"></span>
+      <span>Fu Hongbo</span>
+      <span class="nav-mono">FHB</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a class="aw-u" href="#work" data-cursor="Work">Work</a>
+      <a class="aw-u" href="#about" data-cursor="About">About</a>
+      <a class="aw-u nav-dream-link" href="#dream" data-cursor="Dream">Dream</a>
+    </nav>
+    <div class="nav-clock">
+      <span class="aw-dim">Beijing</span>
+      <span id="live-clock" class="clock-digits">00:00</span>
+    </div>
+    <div class="nav-right">
+      <button id="btn-lang" class="nav-lang" type="button" aria-label="Switch Language" data-cursor="EN/中">EN / 中文</button>
+      <button id="btn-sound" class="nav-sound" type="button" aria-pressed="false" data-cursor="Audio">
+        <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span id="sound-label">Sound: Off</span>
+      </button>
+      <a id="nav-contact" class="aw-u" href="#contact" data-cursor="Say hi">Contact</a>
+    </div>
+  </header>
+
+  <!-- ==================== WAKING MODE ==================== -->
+  <main id="waking-root" class="aw">
+    <!-- 00 HERO -->
+    <section id="top" class="hero" aria-label="Hero">
+      <div class="hero-stage">
+        <h1 class="hero-title" aria-label="Sites for waking. Worlds for dreaming.">
+          <span class="hero-line" data-reveal>
+            <span>Sites for waking.</span>
+          </span>
+          <span class="hero-line hero-line-2" data-reveal style="--d: .08">
+            <span>Worlds for <em>dreaming.</em></span>
+          </span>
+        </h1>
+        <p class="hero-zh" data-reveal style="--d: .18">醒时造器，梦里造境 · FHB 交互、智能体与三维实验档案</p>
+      </div>
+
+      <!-- Bottom Editorial Bar -->
+      <div class="hero-meta aw-grid aw-label">
+        <div class="hm-role">
+          <span>AI Systems, 3D &amp; Interactive Designer</span>
+          <span class="aw-dim">Beijing, China · Independent Builder</span>
+        </div>
+        <div class="hm-tags aw-dim">
+          <span>AI Agent · 3D · WebGL</span>
+          <span>Interaction · AI Cinema · UI/UX</span>
+        </div>
+        <div class="hm-actions">
+          <button id="hold-dream-btn" class="hold-trigger" type="button" data-hold data-cursor="Hold">
+            <span class="hold-ring" aria-hidden="true">
+              <svg viewBox="0 0 36 36">
+                <circle class="hr-bg" cx="18" cy="18" r="15" />
+                <circle id="hold-ring-arc" class="hr-fg" cx="18" cy="18" r="15" />
+              </svg>
+              <i class="hr-dot"></i>
+            </span>
+            <span class="hold-copy">
+              <strong>Touch to dream</strong>
+              <small>Press &amp; hold · 长按入梦</small>
+            </span>
+          </button>
+          <a class="hero-scroll aw-u" href="#about" data-cursor="Scroll">Scroll to explore ↓</a>
+          <a class="hero-ext aw-u" href="https://github.com/iiiiihb66" target="_blank" rel="noopener" data-cursor="GitHub">GitHub ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- (01) ABOUT -->
+    <section id="about" class="sec-about" aria-label="About">
+      <div class="aw-grid aw-label sec-head" data-rv>
+        <span>(01) About</span>
+        <span class="aw-dim col-mid">Manifesto · 自述</span>
+        <span class="aw-dim col-right">Waking Archive</span>
+      </div>
+
+      <p class="about-statement" data-rv>
+        I design and build interfaces that stay with you like a <em>memory</em> — where AI agents, 3D, motion and interaction become one experience.
+      </p>
+
+      <div class="aw-grid about-bio">
+        <div class="bio-en" data-rv style="--d: .06">
+          <p id="about-en"></p>
+        </div>
+        <div class="bio-zh" data-rv style="--d: .14">
+          <p id="about-zh"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- (02) DISCIPLINES -->
+    <section id="disciplines" class="sec-disc" aria-label="Disciplines">
+      <div class="aw-grid aw-label sec-head" data-rv>
+        <span>(02) Disciplines</span>
+        <span class="aw-dim col-mid">Practice Spectrum</span>
+        <span class="aw-dim col-right">06 Fields</span>
+      </div>
+      <ol id="disciplines-list" class="disc-list"></ol>
+    </section>
+
+    <!-- (03) SELECTED WORKS (Sticky Horizontal Gallery) -->
+    <section id="work" class="sec-works" aria-label="Selected works">
+      <div class="works-sticky">
+        <div class="aw-grid aw-label works-head">
+          <span>(03) Selected works</span>
+          <div class="works-progress-wrap">
+            <div class="works-progress-bar"><span id="works-progress-fill"></span></div>
+            <div class="works-nav-btns">
+              <button id="work-prev" type="button" aria-label="Previous project" data-cursor="Prev">←</button>
+              <button id="work-next" type="button" aria-label="Next project" data-cursor="Next">→</button>
+            </div>
+          </div>
+          <span id="works-counter" class="col-right">01 / 06</span>
+        </div>
+
+        <div id="works-track" class="works-track"></div>
+      </div>
+    </section>
+
+    <!-- (04) DREAM MODE PORTAL (Transitions Paper -> Cosmic Night) -->
+    <section id="dream" class="sec-dream" aria-label="Dream mode">
+      <div class="dream-sticky">
+        <div class="aw-grid aw-label dream-top">
+          <span>(04) Dream mode</span>
+          <span class="col-mid">Interactive 3D Playable Archive</span>
+          <span id="dream-status-badge" class="col-right">0 / 3 Reclaimed</span>
+        </div>
+
+        <div class="dream-center">
+          <p class="dream-headline" data-rv>
+            <span class="dh-1">There is another way</span>
+            <span class="dh-2">to <em>see</em> this archive.</span>
+          </p>
+          <p class="dream-zh" data-rv style="--d: .08">还有另一种打开这份作品集的方式——潜入三维星梦，夺回被封存的三段记忆。</p>
+
+          <button id="enter-dream-cta" class="dream-cta" type="button" data-cursor="Enter">
+            <span class="dream-cta-orb" aria-hidden="true"><i></i><i></i></span>
+            <span class="dream-cta-label">Enter the dream</span>
+            <span class="dream-cta-arr" aria-hidden="true">→</span>
+          </button>
+
+          <div id="dream-shards-preview" class="dream-shards-preview" aria-label="Held memories status"></div>
+        </div>
+
+        <div class="aw-grid aw-label dream-foot">
+          <span>Three projects are held by the dream — win them back</span>
+          <span class="col-right">Mouse / WASD · Overdrive · WebGL</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- (05) AWARDS & ARCHIVE -->
+    <section id="awards" class="sec-awards" aria-label="Awards">
+      <div class="aw-grid aw-label sec-head" data-rv>
+        <span>(05) Awards &amp; Recognition</span>
+        <span class="aw-dim col-mid">Selected Honors · 2022–2026</span>
+        <span class="aw-dim col-right">Verified Archive</span>
+      </div>
+
+      <div class="awards-hero-num" data-rv>
+        <span id="awards-total">11</span>
+        <small class="aw-label">International &amp; National Honors</small>
+      </div>
+
+      <div id="awards-ledger" class="awards-ledger"></div>
+
+      <!-- Secondary Curated Archive: AI Cinema & Design Systems -->
+      <div class="extra-archive" data-rv>
+        <div class="aw-grid aw-label extra-head">
+          <span>(05.5) Extended Archive</span>
+          <div class="extra-tabs" role="tablist">
+            <button class="extra-tab is-active" type="button" role="tab" aria-selected="true" data-archive-tab="films">AI Cinema (06)</button>
+            <button class="extra-tab" type="button" role="tab" aria-selected="false" data-archive-tab="designs">Figma Systems (03)</button>
+          </div>
+          <span class="aw-dim col-right">Click to open ↗</span>
+        </div>
+        <div id="extra-grid" class="extra-grid"></div>
+      </div>
+    </section>
+
+    <!-- (06) CONTACT & FOOTER -->
+    <section id="contact" class="sec-contact" aria-label="Contact">
+      <div class="aw-grid aw-label sec-head" data-rv>
+        <span>(06) Contact</span>
+        <span class="aw-dim col-mid">Open for Collaborations</span>
+        <span class="aw-dim col-right">Beijing · UTC+8</span>
+      </div>
+
+      <h2 class="contact-hello" data-rv>Say <em>hello.</em></h2>
+
+      <div class="aw-grid contact-cols">
+        <div class="cc-block" data-rv>
+          <span class="aw-label aw-dim">Direct &amp; Code</span>
+          <a class="contact-link aw-u" href="https://github.com/iiiiihb66" target="_blank" rel="noopener" data-cursor="GitHub">GitHub · iiiiihb66 ↗</a>
+          <a class="contact-link aw-u" href="https://fhbweb-68y.pages.dev/" target="_blank" rel="noopener" data-cursor="Visit">FHB Web Cockpit ↗</a>
+        </div>
+        <div class="cc-block" data-rv style="--d: .08">
+          <span class="aw-label aw-dim">Elsewhere</span>
+          <a class="contact-link aw-u" href="https://www.bilibili.com/video/BV1kVegeCEgo/" target="_blank" rel="noopener" data-cursor="Watch">Bilibili AI Films ↗</a>
+          <a class="contact-link aw-u" href="https://ui-department-portfolio.pages.dev/" target="_blank" rel="noopener" data-cursor="Gallery">UI Department Portfolio ↗</a>
+        </div>
+        <div class="cc-block" data-rv style="--d: .16">
+          <span class="aw-label aw-dim">Still awake?</span>
+          <button id="footer-enter-dream" class="contact-link contact-dream-btn aw-u" type="button" data-cursor="Enter">Enter the dream →</button>
+          <a id="footer-launcher-link" class="contact-link aw-u" href="http://127.0.0.1:4387/project-showcase/" target="_blank" rel="noopener" data-cursor="Launcher">Project Launcher ↗</a>
+        </div>
+      </div>
+
+      <footer class="aw-grid aw-label site-footer">
+        <span class="aw-dim">© 2026 Fu Hongbo (FHB) — Sites for waking. Worlds for dreaming.</span>
+        <a id="back-to-top" class="aw-u col-right" href="#top" data-cursor="Top">Back to top ↑</a>
+      </footer>
+    </section>
+  </main>
+
+  <!-- ==================== MEMORY CASE STUDY OVERLAY ==================== -->
+  <div id="memory-modal" class="memory-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="mm-backdrop" data-close-modal></div>
+    <article class="mm-sheet">
+      <header class="mm-top aw-label">
+        <span id="mm-index">01 — AI AGENT STUDIO</span>
+        <div class="mm-top-actions">
+          <button id="mm-prev" class="mm-nav-btn" type="button">← Prev</button>
+          <button id="mm-next" class="mm-nav-btn" type="button">Next →</button>
+          <button id="mm-close" class="mm-close-btn" type="button" data-close-modal>Close [ESC]</button>
+        </div>
+      </header>
+      <div class="mm-body">
+        <div class="mm-header">
+          <h2 id="mm-title" class="mm-title"></h2>
+          <p id="mm-title-zh" class="mm-title-zh"></p>
+        </div>
+        <figure class="mm-hero-plate">
+          <img id="mm-cover" src="" alt="" />
+        </figure>
+        <div class="mm-grid">
+          <dl class="mm-meta">
+            <div><dt>Role</dt><dd id="mm-role"></dd></div>
+            <div><dt>Year</dt><dd id="mm-year"></dd></div>
+            <div><dt>Stack</dt><dd id="mm-stack"></dd></div>
+          </dl>
+          <div class="mm-copy">
+            <p id="mm-summary-en" class="mm-en"></p>
+            <p id="mm-summary-zh" class="mm-zh"></p>
+            <ul id="mm-highlights" class="mm-highlights"></ul>
+            <div class="mm-links">
+              <a id="mm-live" class="mm-btn-primary" href="#" target="_blank" rel="noopener">Visit Live Site ↗</a>
+              <a id="mm-source" class="mm-btn-secondary" href="#" target="_blank" rel="noopener">Source Code ↗</a>
+            </div>
+          </div>
+        </div>
+        <div id="mm-gallery" class="mm-gallery"></div>
+      </div>
+    </article>
+  </div>
+
+  <!-- ==================== PLAYABLE 3D DREAM MODE OVERLAY ==================== -->
+  <section id="dream-layer" class="dream-layer" role="application" aria-label="Dream mode — a floating 3D archive of FHB works" aria-hidden="true">
+    <canvas id="dream-canvas" class="dream-canvas"></canvas>
+
+    <!-- Custom Dream Reticle -->
+    <div id="dream-reticle" class="dream-reticle" aria-hidden="true">
+      <span class="dr-ring"></span>
+      <span class="dr-dot"></span>
+      <span class="dr-od-label">CLICK TO OVERDRIVE</span>
+    </div>
+
+    <!-- Dream HUD -->
+    <div class="dream-hud">
+      <div class="dh-top-left aw-label">
+        <span class="dh-brand">FHB // DREAM ARCHIVE</span>
+        <span id="dh-reclaimed-count" class="dh-sub">MEMORIES 0 / 3</span>
+      </div>
+
+      <div class="dh-top-center">
+        <div id="dream-clock" class="dream-clock">00:00.0</div>
+        <div id="dream-hud-shards" class="dream-hud-shards" aria-label="Reclaimed memories"></div>
+      </div>
+
+      <div class="dh-top-right aw-label">
+        <button id="dream-lang-btn" class="dh-pill" type="button">EN / 中文</button>
+        <button id="dream-guide-toggle" class="dh-pill" type="button">Guide</button>
+        <button id="dream-sound-btn" class="dh-pill" type="button">Sound: Off</button>
+        <button id="dream-wake-btn" class="dh-pill dh-pill-wake" type="button">Wake up ↗</button>
+      </div>
+
+      <div class="dh-bottom-left">
+        <div class="dh-stat">
+          <span class="aw-label dh-stat-lbl">STABILITY</span>
+          <div id="dream-hearts" class="dream-hearts"></div>
+        </div>
+        <div class="dh-stat">
+          <span class="aw-label dh-stat-lbl">OVERDRIVE <strong id="dream-od-pct">0%</strong></span>
+          <div class="dream-od-bar"><span id="dream-od-fill"></span></div>
+        </div>
+      </div>
+
+      <div class="dh-bottom-right aw-label">
+        <span id="dream-hint-line">MOVE WITH MOUSE OR WASD · COLLECT STAR SHARDS · AVOID NIGHTMARES</span>
+      </div>
+    </div>
+
+    <!-- Reclaimed Toast / Win Banner -->
+    <div id="dream-toast" class="dream-toast" aria-live="polite"></div>
+
+    <!-- How to Play Guide Card -->
+    <div id="dream-guide" class="dream-guide">
+      <div class="dg-card">
+        <div class="aw-label dg-kicker">DREAM ARCHIVE · 梦境模式</div>
+        <h3 class="dg-title">Three memories are held by the dream — <em>win them back.</em></h3>
+        <div class="dg-steps">
+          <div class="dg-step">
+            <span class="dg-icon">✦</span>
+            <strong>Steer</strong>
+            <p>Move cursor or press WASD / Arrows to glide through space.</p>
+          </div>
+          <div class="dg-step">
+            <span class="dg-icon dg-cyan">◆</span>
+            <strong>Collect Shards</strong>
+            <p>Absorb star shards to charge Overdrive; hearts restore stability.</p>
+          </div>
+          <div class="dg-step">
+            <span class="dg-icon dg-emerald">◎</span>
+            <strong>Overdrive</strong>
+            <p>At 100%, Click or press Space to shatter nightmares &amp; summon a Memory.</p>
+          </div>
+          <div class="dg-step">
+            <span class="dg-icon dg-pink">❖</span>
+            <strong>Reclaim</strong>
+            <p>Fly through glowing 3D project monoliths to unlock all 3 FHB memories.</p>
+          </div>
+        </div>
+        <div class="dg-actions">
+          <button id="dream-start-btn" class="dg-start-btn" type="button">Float into the dream →</button>
+          <button id="dream-wake-from-guide" class="dg-wake-link" type="button">Return awake</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
