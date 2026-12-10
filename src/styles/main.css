@@ -1170,7 +1170,7 @@ body.is-night .work-dream-tag.is-reclaimed { color: var(--emerald); }
 }
 .award-photos {
   display: grid;
-  grid-template-columns: minmax(0, 16fr) minmax(0, 9fr);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: clamp(12px, 2vw, 28px);
   margin-top: 22px;
 }
@@ -1184,6 +1184,12 @@ body.is-night .work-dream-tag.is-reclaimed { color: var(--emerald); }
   height: auto;
   border: 1px solid var(--line);
   border-radius: 10px;
+}
+@media (width > 540px) {
+  /* The two frames share a height at the 2:1 column split. */
+  .award-photos img { object-fit: contain; }
+  .award-photos figure:first-child img { aspect-ratio: 3 / 2; }
+  .award-photos figure:last-child img { aspect-ratio: 3 / 4; }
 }
 .award-photos figcaption { margin-top: 8px; }
 .award-source-links {
