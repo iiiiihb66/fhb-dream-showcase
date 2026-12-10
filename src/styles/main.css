@@ -1208,6 +1208,67 @@ body.is-night .work-dream-tag.is-reclaimed { color: var(--emerald); }
   padding-top: 20px;
 }
 .award-certificate { grid-row: 1 / span 3; }
+.certificate-frame {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.certificate-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+}
+@supports (transform: scale(tan(atan2(1px, 1px)))) and (container-type: inline-size) {
+  .certificate-frame {
+    position: relative;
+    container-type: inline-size;
+    aspect-ratio: var(--certificate-ratio);
+  }
+  .certificate-frame img {
+    position: absolute;
+    inset: 0 auto auto 0;
+    /* Convert the current frame width to a number for matrix3d. */
+    --frame-width: tan(atan2(100cqw, 1px));
+    transform-origin: top left;
+  }
+  /* Project the four photographed corners onto the front-facing rectangle. */
+  .certificate-frame--artist100 { --certificate-ratio: 3 / 4; }
+  .certificate-frame--artist100 img {
+    transform: matrix3d(
+      1.065693569, 0, 0, calc(0.010023768 / var(--frame-width)),
+      0, 0.983564909, 0, calc(-0.092628409 / var(--frame-width)),
+      0, 0, 1, 0,
+      calc(-0.021565469 * var(--frame-width)), calc(-0.034831135 * var(--frame-width)), 0, 1
+    );
+  }
+  .certificate-frame--kan { --certificate-ratio: 73 / 100; }
+  .certificate-frame--kan img {
+    transform: matrix3d(
+      1.037102628, -0.108435546, 0, calc(-0.117672342 / var(--frame-width)),
+      0.073093669, 1.127277867, 0, calc(0.052624984 / var(--frame-width)),
+      0, 0, 1, 0,
+      calc(-0.10515126 * var(--frame-width)), calc(0.00516415 * var(--frame-width)), 0, 1
+    );
+  }
+}
+.certificate-viewer {
+  width: min(90vw, 59dvh, 780px);
+  max-height: 94dvh;
+  padding: 10px;
+  border: 1px solid var(--night-rule);
+  border-radius: 12px;
+  background: var(--night);
+  color: var(--night-ink);
+}
+.certificate-viewer::backdrop { background: rgb(0 0 0 / 80%); }
+.certificate-viewer form {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
 .award-feature-pair h3 {
   align-self: end;
   font-size: clamp(19px, 2.3vw, 29px);
