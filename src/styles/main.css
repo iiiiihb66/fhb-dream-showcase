@@ -897,7 +897,7 @@ body.is-night .work-dream-tag.is-reclaimed { color: var(--emerald); }
   border-top: 1px solid var(--line);
 }
 .event-label, .event-photos figcaption { color: var(--fg-dim); }
-#event-title {
+.archive-feature-title {
   margin: 12px 0;
   font-size: clamp(30px, 5vw, 68px);
   font-weight: 500;
@@ -930,6 +930,11 @@ body.is-night .work-dream-tag.is-reclaimed { color: var(--emerald); }
   flex-wrap: wrap;
   gap: 14px 24px;
   margin-top: 24px;
+}
+.archive-access-note {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--fg-dim);
 }
 @media (max-width: 640px) {
   .event-photos { grid-template-columns: 1fr; }
