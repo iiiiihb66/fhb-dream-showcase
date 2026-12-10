@@ -111,9 +111,11 @@ export const I18N = {
     visitCarStudio: 'PC collaboration studio ↗',
     visitCarMobile: 'Mobile app preview ↗',
     visitSatelliteDesign: 'Open in Figma ↗',
+    visitDesignPortfolio: 'More projects and award case ↗',
     playCeladon: 'Play on desktop ↗',
     viewKiroEntry: 'Kiroween submission ↗',
     eventLabel: 'Recent event',
+    eventJump: 'WaytoAGI talk ↓',
     eventTitle: 'HuanHui AI at WaytoAGI',
     eventSummary: 'I introduced HuanHui AI, an e-commerce visual production tool that helps small businesses and store operators turn existing product materials into images for their listings.',
     eventTalk: 'Fu Hongbo speaking at the WaytoAGI event',
@@ -211,9 +213,11 @@ export const I18N = {
     visitCarStudio: 'PC 协作现场 ↗',
     visitCarMobile: '移动端 App 预览 ↗',
     visitSatelliteDesign: '在 Figma 查看 ↗',
+    visitDesignPortfolio: '更多项目与获奖案例 ↗',
     playCeladon: '电脑端试玩 ↗',
     viewKiroEntry: 'Kiroween 参赛页面 ↗',
     eventLabel: '近期活动',
+    eventJump: 'WaytoAGI 分享 ↓',
     eventTitle: '在 WaytoAGI 分享幻绘 AI',
     eventSummary: '我在现场介绍了幻绘 AI。这是一款面向中小商家和电商运营者的视觉工具，帮助他们用手头的商品资料生成主图和详情页素材。',
     eventTalk: '傅鸿博在 WaytoAGI 现场分享',
@@ -402,6 +406,9 @@ export const SELECTED_WORKS = [
     liveUrl: 'https://www.figma.com/design/PbJYfvzPv1A6ForzQ1gEL3/?node-id=0-1',
     liveLabelKey: 'visitSatelliteDesign',
     sourceUrl: null,
+    relatedLinks: [
+      { url: 'https://www.figma.com/design/DkbcyRQ2vCfs6YkIB6dmut/fuhongbo?node-id=503-7109', labelKey: 'visitDesignPortfolio' },
+    ],
     summaryEn:
       'A global spatial data orchestration and satellite remote-sensing mission scheduling platform. Unifies orbital pass prediction, multi-spectral swath coverage, ground-station telemetry, and interactive GIS map layers.',
     summaryZh:
