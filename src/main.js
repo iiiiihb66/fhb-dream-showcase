@@ -953,6 +953,19 @@ function bindUIEvents() {
   $('#enter-dream-cta').addEventListener('click', () => enterDreamMode(true));
   $('#footer-enter-dream').addEventListener('click', () => enterDreamMode(true));
 
+  const certificateViewer = $('#certificate-viewer');
+  $$('.award-certificate').forEach((link) => {
+    link.addEventListener('click', (event) => {
+      if (!certificateViewer.showModal || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const frame = $('.certificate-frame', link).cloneNode(true);
+      const title = link.closest('article').getAttribute('aria-labelledby');
+      certificateViewer.setAttribute('aria-labelledby', title);
+      $('.certificate-viewer-image', certificateViewer).replaceChildren(frame);
+      certificateViewer.showModal();
+      event.preventDefault();
+    });
+  });
+
   // Waking (04) shard chips: open memory if reclaimed, else enter dream
   $('#dream-shards-preview').addEventListener('click', (e) => {
     const chip = e.target.closest('[data-chip-mem]');

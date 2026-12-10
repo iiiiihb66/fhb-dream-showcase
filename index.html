@@ -290,7 +290,9 @@
         <div class="award-feature-pair">
           <article id="award-artist100" aria-labelledby="artist100-title">
             <a class="award-certificate" href="./assets/awards/nvidia-artist100.webp" target="_blank" rel="noopener" data-cursor="Open certificate">
-              <img src="./assets/awards/nvidia-artist100.webp" width="1200" height="1538" alt="NVIDIA Studio and ZCOOL Artist 100 Emerging Artist certificate" data-alt="artist100Certificate" loading="lazy" />
+              <span class="certificate-frame certificate-frame--artist100">
+                <img src="./assets/awards/nvidia-artist100.webp" width="1200" height="1538" alt="NVIDIA Studio and ZCOOL Artist 100 Emerging Artist certificate" data-alt="artist100Certificate" loading="lazy" />
+              </span>
             </a>
             <h3 id="artist100-title" data-copy="artist100Title">NVIDIA Studio × ZCOOL Artist 100</h3>
             <p class="award-caption" data-copy="artist100Certificate">2024 · Emerging Artist · Tabernaculum</p>
@@ -300,7 +302,9 @@
           </article>
           <article id="award-kan-tai-keung" aria-labelledby="kan-award-title">
             <a class="award-certificate" href="./assets/awards/kan-tai-keung-certificate.webp" target="_blank" rel="noopener" data-cursor="Open certificate">
-              <img src="./assets/awards/kan-tai-keung-certificate.webp" width="1250" height="1625" alt="Kan Tai-keung Design Award certificate for the Outstanding Award in professional UI design" data-alt="kanAwardResult" loading="lazy" />
+              <span class="certificate-frame certificate-frame--kan">
+                <img src="./assets/awards/kan-tai-keung-certificate.webp" width="1250" height="1625" alt="Kan Tai-keung Design Award certificate for the Outstanding Award in professional UI design" data-alt="kanAwardResult" loading="lazy" />
+              </span>
             </a>
             <h3 id="kan-award-title" data-copy="kanAwardTitle">Kan Tai-keung Design Award</h3>
             <p class="award-caption" data-copy="kanAwardResult">2022 · Professional UI Design · Outstanding Award</p>
@@ -363,6 +367,13 @@
       </footer>
     </section>
   </main>
+
+  <dialog id="certificate-viewer" class="certificate-viewer">
+    <form method="dialog">
+      <button class="mm-close-btn" type="submit" data-copy="closeCertificate">Close</button>
+    </form>
+    <div class="certificate-viewer-image"></div>
+  </dialog>
 
   <!-- ==================== MEMORY CASE STUDY OVERLAY ==================== -->
   <div id="memory-modal" class="memory-modal" role="dialog" aria-modal="true" aria-hidden="true">
