@@ -9,6 +9,7 @@ const distAssetsDir = path.join(distDir, 'assets');
 const indexPath = path.join(distDir, 'index.html');
 
 let html = fs.readFileSync(indexPath, 'utf8');
+html = html.replace(/<script data-source-preview>[\s\S]*?<\/script>\s*/, '');
 
 html = html.replace(/<link\b[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["'][^>]*>/gi, (match, href) => {
   if (/^https?:\/\//i.test(href)) return match;
