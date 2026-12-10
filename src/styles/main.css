@@ -1265,6 +1265,7 @@ body.is-night .work-dream-tag.is-reclaimed { color: var(--emerald); }
 /* Extended Archive (Films & Figma Systems) */
 .extra-archive {
   margin-top: clamp(74px, 11vh, 130px);
+  scroll-margin-top: 84px;
 }
 .extra-head {
   align-items: center;

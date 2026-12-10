@@ -87,7 +87,7 @@ export const I18N = {
     kanAwardArchive: 'Feishu certificate archive ↗',
     kanAwardProject: 'View the design in Figma ↗',
     extraHead: '(05.5) Extended Archive',
-    tabFilms: 'AI Cinema (06)',
+    tabFilms: 'AI Cinema (07)',
     tabDesigns: 'Figma Systems (03)',
     extraRight: 'Click to open ↗',
     contactHead: '(06) Contact',
@@ -207,7 +207,7 @@ export const I18N = {
     kanAwardArchive: '飞书证书档案 ↗',
     kanAwardProject: '在 Figma 查看设计 ↗',
     extraHead: '(05.5) 延伸档案',
-    tabFilms: 'AI 影像短片 (06)',
+    tabFilms: 'AI 影像短片 (07)',
     tabDesigns: 'Figma 设计系统 (03)',
     extraRight: '点击前往查看 ↗',
     contactHead: '(06) 联系与入口',
@@ -599,6 +599,12 @@ export const AWARDS_BY_YEAR = [
 
 export const EXTRA_ARCHIVE = {
   films: [
+    {
+      title: '龙马·浮光破晓',
+      meta: 'AI 音乐影像 · 2:01 · TapNow / TapTV',
+      cover: './assets/covers/longma-fuguang-poxiao.webp',
+      url: 'https://app.tapnow.ai/home/taptv/6/2730f7d3-2764-4e95-a3f1-7b2355b7fdbe?order=final_score',
+    },
     {
       title: '我，机器人“JIA”',
       meta: 'AI Short Film · 2:59 · 上海国际 AIGC 优秀奖',
