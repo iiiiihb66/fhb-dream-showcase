@@ -129,7 +129,7 @@ function renderContent() {
                 ? `<a class="ar-title aw-u" href="${item.url}" target="_blank" rel="noopener" data-cursor="Verify">${item.title} ↗</a>`
                 : `<span class="ar-title">${item.title}</span>`;
               return `
-                <div class="award-row">
+                <div class="award-row"${item.id ? ` id="${item.id}"` : ''}>
                   <span class="ar-project">${item.project}</span>
                   <span class="ar-org">${item.org}</span>
                   ${titleEl}
