@@ -1147,8 +1147,13 @@ body.is-night .work-dream-tag.is-reclaimed { color: var(--emerald); }
 
 /* ==================== (05) AWARDS & EXTENDED ARCHIVE ==================== */
 .sec-awards {
+  --fg: var(--night-ink);
+  --fg-dim: var(--night-dim);
+  --line: var(--night-rule);
   position: relative;
   z-index: 3;
+  background: var(--night);
+  color: var(--fg);
   padding: clamp(90px, 14vh, 160px) 0 clamp(80px, 12vh, 130px);
 }
 .award-showcase {
