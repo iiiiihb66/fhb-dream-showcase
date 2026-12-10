@@ -71,7 +71,7 @@ export const I18N = {
     dreamFootLeft: 'Three projects are held by the dream — win them back',
     dreamFootRight: 'Mouse / WASD · Overdrive · WebGL',
     awardsHead: '(05) Awards & Recognition',
-    awardsMid: 'Selected Honors · 2022–2026',
+    awardsMid: 'Selected Honors · 2011–2026',
     awardsRight: 'Photos & sources',
     vacatResult: '2024 · VACAT · Art Poster Silver Award',
     vacatTitle: 'Only This Green',
@@ -191,7 +191,7 @@ export const I18N = {
     dreamFootLeft: '三段作品记忆正被梦境封存 — 将它们夺回',
     dreamFootRight: '鼠标 / WASD 移动 · 超载冲击 · WebGL',
     awardsHead: '(05) 荣誉与认证',
-    awardsMid: '2022–2026 获奖记录',
+    awardsMid: '2011–2026 荣誉记录',
     awardsRight: '照片与来源',
     vacatResult: '2024 · 瓦卡奖（VACAT）· 艺术海报银奖',
     vacatTitle: '《只此青绿》',
@@ -490,7 +490,23 @@ export const AWARDS_BY_YEAR = [
   {
     year: '2026',
     items: [
-      { project: '雅律焕新 · 骥跃乾坤', org: 'Seko Exhibition', title: 'Featured Showcase' },
+      {
+        project: '雅律焕新 · 骥跃乾坤',
+        org: 'Seko Exhibition',
+        title: 'Featured Showcase · 作品展示',
+        url: 'https://www.douyin.com/video/7604152340542721331',
+      },
+    ],
+  },
+  {
+    year: '2025',
+    items: [
+      {
+        project: '手作夏日凉品与草木染布',
+        org: '支付宝 AIGC 视频设计创新大赛',
+        title: '社会组优秀奖 · 团队作品',
+        url: './assets/awards/alipay-aigc-2025.webp',
+      },
     ],
   },
   {
@@ -541,7 +557,8 @@ export const AWARDS_BY_YEAR = [
       {
         project: '智绘山海，以 AI 湘传',
         org: 'Mango TV AIGC',
-        title: 'Official Archive · 赛事记录',
+        title: 'Event site · 赛事入口',
+        url: 'https://challenge.ai.mgtv.com/#/home',
       },
     ],
   },
@@ -550,8 +567,9 @@ export const AWARDS_BY_YEAR = [
     items: [
       {
         project: 'Prompt Engineering',
-        org: 'Professional Certification',
+        org: 'Datawhale × 讯飞星火',
         title: 'Certified Prompt Engineer · 提示词工程师',
+        url: './assets/awards/prompt-engineer.webp',
       },
     ],
   },
@@ -563,6 +581,17 @@ export const AWARDS_BY_YEAR = [
         org: 'Kan Tai-keung Design Award',
         title: 'UI 设计类专业组 · 优秀奖',
         anchor: 'award-kan-tai-keung',
+      },
+    ],
+  },
+  {
+    year: '2011',
+    items: [
+      {
+        project: '艾香粽子包装设计',
+        org: '包装之星 · Pack Star',
+        title: 'Excellence Award · 优秀奖',
+        url: './assets/awards/packstar-2011.webp',
       },
     ],
   },
