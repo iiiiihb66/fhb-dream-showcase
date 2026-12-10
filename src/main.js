@@ -142,23 +142,26 @@ function renderContent() {
     `
   ).join('');
 
-  renderExtraArchive('films');
+  renderExtraArchive($('[data-archive-tab][aria-selected="true"]').dataset.archiveTab);
 }
 
 function renderExtraArchive(tab) {
   const list = EXTRA_ARCHIVE[tab] || [];
   $('#extra-grid').innerHTML = list
-    .map(
-      (item) => `
-        <a class="extra-card" href="${item.url}" target="_blank" rel="noopener" data-cursor="Open">
+    .map((item) => {
+      const title = item.titleKey ? t(item.titleKey) : item.title;
+      const meta = item.metaKey ? t(item.metaKey) : item.meta;
+      const isSectionLink = item.url.startsWith('#');
+      return `
+        <a class="extra-card" href="${item.url}"${isSectionLink ? '' : ' target="_blank" rel="noopener"'} data-cursor="Open">
           <div class="extra-thumb">
-            <img src="${item.cover}" alt="${item.title}" loading="lazy" />
+            <img src="${item.cover}" alt="${title}" loading="lazy" />
           </div>
-          <h4><span>${item.title}</span><span>↗</span></h4>
-          <p>${item.meta}</p>
+          <h4><span>${title}</span><span aria-hidden="true">${isSectionLink ? '→' : '↗'}</span></h4>
+          <p>${meta}</p>
         </a>
-      `
-    )
+      `;
+    })
     .join('');
 }
 
@@ -294,8 +297,8 @@ function applyLanguage() {
   const exHead = $('.extra-head > span:first-child');
   if (exHead) exHead.textContent = t('extraHead');
   const exTabs = $$('.extra-tab');
-  if (exTabs[0]) exTabs[0].textContent = t('tabFilms');
-  if (exTabs[1]) exTabs[1].textContent = t('tabDesigns');
+  if (exTabs[0]) exTabs[0].textContent = `${t('tabFilms')} (${pad2(EXTRA_ARCHIVE.films.length)})`;
+  if (exTabs[1]) exTabs[1].textContent = `${t('tabDesigns')} (${pad2(EXTRA_ARCHIVE.designs.length)})`;
   const exRight = $('.extra-head .col-right');
   if (exRight) exRight.textContent = t('extraRight');
 
