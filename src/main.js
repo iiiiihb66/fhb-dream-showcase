@@ -116,8 +116,6 @@ function renderContent() {
   renderDreamStatusUI();
 
   // (05) Awards
-  const totalAwards = AWARDS_BY_YEAR.reduce((acc, y) => acc + y.items.length, 0);
-  $('#awards-total').textContent = String(totalAwards);
   $('#awards-ledger').innerHTML = AWARDS_BY_YEAR.map(
     (g) => `
       <div class="award-year-group" data-rv>
@@ -125,7 +123,9 @@ function renderContent() {
         <div class="ay-rows">
           ${g.items
             .map((item) => {
-              const titleEl = item.url
+              const titleEl = item.anchor
+                ? `<a class="ar-title aw-u" href="#${item.anchor}" data-cursor="Open">${item.title} ↓</a>`
+                : item.url
                 ? `<a class="ar-title aw-u" href="${item.url}" target="_blank" rel="noopener" data-cursor="Verify">${item.title} ↗</a>`
                 : `<span class="ar-title">${item.title}</span>`;
               return `
@@ -291,8 +291,6 @@ function applyLanguage() {
   if (awHead[0]) awHead[0].textContent = t('awardsHead');
   if (awHead[1]) awHead[1].textContent = t('awardsMid');
   if (awHead[2]) awHead[2].textContent = t('awardsRight');
-  const awTotalLbl = $('.awards-hero-num small');
-  if (awTotalLbl) awTotalLbl.textContent = t('awardsTotalLabel');
   const exHead = $('.extra-head > span:first-child');
   if (exHead) exHead.textContent = t('extraHead');
   const exTabs = $$('.extra-tab');
