@@ -884,6 +884,57 @@ body.is-night .work-dream-tag.is-reclaimed { color: var(--emerald); }
   color: var(--fg-dim);
 }
 
+#footer-launcher-link[hidden] { display: none; }
+
+#dream-unavailable:not(:empty) {
+  margin: 12px auto 0;
+  max-width: 42ch;
+  line-height: 1.55;
+}
+
+.sec-events {
+  padding: clamp(44px, 7vw, 100px) var(--m);
+  border-top: 1px solid var(--line);
+}
+.event-label, .event-photos figcaption { color: var(--fg-dim); }
+#event-title {
+  margin: 12px 0;
+  font-size: clamp(30px, 5vw, 68px);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+}
+.event-summary {
+  max-width: 60ch;
+  line-height: 1.65;
+}
+.event-photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 3vw, 40px);
+  margin-top: 24px;
+}
+.event-photos img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.event-photos figcaption {
+  margin-top: 8px;
+  font-size: 13px;
+}
+.event-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  margin-top: 24px;
+}
+@media (max-width: 640px) {
+  .event-photos { grid-template-columns: 1fr; }
+}
+
 .work-visual {
   grid-column: 6 / span 7;
   position: relative;
@@ -1380,6 +1431,7 @@ body.is-night .work-dream-tag.is-reclaimed { color: var(--emerald); }
   flex-wrap: wrap;
   gap: 12px;
 }
+#mm-related-links { display: contents; }
 .mm-btn-primary, .mm-btn-secondary {
   padding: 11px 22px;
   border-radius: 999px;
