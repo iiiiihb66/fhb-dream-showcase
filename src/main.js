@@ -98,7 +98,7 @@ function renderContent() {
               <span aria-hidden="true">→</span>
             </button>
             <a class="work-live-quick aw-u" href="${w.liveUrl}" target="_blank" rel="noopener" data-cursor="Visit">
-              ${t('liveSite')}
+              ${t(w.liveLabelKey || 'liveSite')}
             </a>
           </div>
         </div>
@@ -213,6 +213,10 @@ function renderDreamStatusUI() {
 // ==================== LANGUAGE SWITCHER (EN / 中文) ====================
 function applyLanguage() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  $$('[data-copy]').forEach((el) => { el.textContent = t(el.dataset.copy); });
+  $$('[data-alt]').forEach((img) => { img.alt = t(img.dataset.alt); });
+  const dreamNotice = $('#dream-unavailable');
+  if (dreamNotice.textContent) dreamNotice.textContent = t('webglUnavailable');
   const btnLabel = lang === 'zh' ? '中文 / EN' : 'EN / 中文';
   const navLangBtn = $('#btn-lang');
   if (navLangBtn) navLangBtn.textContent = btnLabel;
@@ -464,7 +468,7 @@ function openMemoryModal(idx) {
 
   const live = $('#mm-live');
   live.href = work.liveUrl;
-  live.textContent = t('visitLive');
+  live.textContent = t(work.liveLabelKey || 'visitLive');
   const src = $('#mm-source');
   if (work.sourceUrl) {
     src.hidden = false;
@@ -473,6 +477,9 @@ function openMemoryModal(idx) {
   } else {
     src.hidden = true;
   }
+  $('#mm-related-links').innerHTML = (work.relatedLinks || [])
+    .map(({ url, labelKey }) => `<a class="mm-btn-secondary" href="${url}" target="_blank" rel="noopener">${t(labelKey)}</a>`)
+    .join('');
 
   const extraGallery = (work.gallery || []).slice(1);
   const galleryEl = $('#mm-gallery');
@@ -668,6 +675,19 @@ function showDreamToast(msg, ms = 3200) {
 
 function enterDreamMode(withDive = true) {
   if (inDream) return;
+  const notice = $('#dream-unavailable');
+  if (!dreamWorld) {
+    try {
+      initDreamBindings();
+    } catch (error) {
+      console.warn('Dream Mode could not initialize.', error);
+      notice.textContent = t('webglUnavailable');
+      $('#dream').scrollIntoView();
+      notice.focus({ preventScroll: true });
+      return;
+    }
+  }
+  notice.textContent = '';
   inDream = true;
   closeMemoryModal();
   sound.stopCharge();
@@ -926,8 +946,8 @@ function initPointerEffects() {
 // ==================== GLOBAL CLICK & UI EVENTS ====================
 function bindUIEvents() {
   const launcherLink = $('#footer-launcher-link');
-  if (launcherLink && !['127.0.0.1', 'localhost'].includes(window.location.hostname)) {
-    launcherLink.hidden = true;
+  if (launcherLink) {
+    launcherLink.hidden = !['127.0.0.1', 'localhost'].includes(window.location.hostname);
   }
   $('#btn-lang').addEventListener('click', toggleLanguage);
   $('#dream-lang-btn').addEventListener('click', toggleLanguage);
@@ -999,12 +1019,17 @@ function boot() {
   startClock();
   bindUIEvents();
 
-  shardPortal = new ShardPortal($('#shard-canvas'));
-  initDreamBindings();
   initScrollEngine();
   const tickCharge = initHoldToDream();
   const tickCursor = initPointerEffects();
   initPreloader();
+
+  try {
+    shardPortal = new ShardPortal($('#shard-canvas'));
+    if (document.body.classList.contains('is-entered')) shardPortal.setEntered(true);
+  } catch (error) {
+    console.warn('The decorative 3D portal could not initialize.', error);
+  }
 
   window.addEventListener('resize', () => {
     shardPortal?.resize();

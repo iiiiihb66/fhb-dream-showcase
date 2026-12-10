@@ -125,6 +125,7 @@
             </span>
           </button>
           <a class="hero-scroll aw-u" href="#about" data-cursor="Scroll">Scroll to explore ↓</a>
+          <a class="hero-ext aw-u" href="#events" data-copy="eventJump">WaytoAGI talk ↓</a>
           <a class="hero-ext aw-u" href="https://github.com/iiiiihb66" target="_blank" rel="noopener" data-cursor="GitHub">GitHub ↗</a>
         </div>
       </div>
@@ -181,6 +182,27 @@
       </div>
     </section>
 
+    <section id="events" class="sec-events" aria-labelledby="event-title">
+      <p class="event-label aw-label" data-copy="eventLabel">Recent event</p>
+      <h2 id="event-title" data-copy="eventTitle">HuanHui AI at WaytoAGI</h2>
+      <p class="event-summary" data-copy="eventSummary">I introduced HuanHui AI, an e-commerce visual production tool that helps small businesses and store operators turn existing product materials into images for their listings.</p>
+      <div class="event-photos">
+        <figure>
+          <img src="./assets/events/waytoagi-huanhui-talk.webp" width="1440" height="960" loading="lazy" alt="Fu Hongbo speaking at the WaytoAGI event" data-alt="eventTalk" />
+          <figcaption data-copy="eventTalk">Fu Hongbo speaking at the WaytoAGI event</figcaption>
+        </figure>
+        <figure>
+          <img src="./assets/events/waytoagi-huanhui-stage.webp" width="1440" height="960" loading="lazy" alt="HuanHui AI presentation on the venue’s curved screen" data-alt="eventStage" />
+          <figcaption data-copy="eventStage">HuanHui AI presentation on the venue’s curved screen</figcaption>
+        </figure>
+      </div>
+      <div class="event-links">
+        <a class="work-open-btn" href="https://m.alltuu.com/album/bd8a52e8911b19adcd2f6460d232da8b/?from=appmessage&amp;menu=live" target="_blank" rel="noopener" data-copy="eventAlbum">Event photo album ↗</a>
+        <a class="work-open-btn" href="https://weixin.qq.com/sph/A322NEKk07" target="_blank" rel="noopener" data-copy="eventVideo">WeChat Channels video ↗</a>
+        <a class="work-open-btn" href="https://huanhui-ai.pages.dev/" target="_blank" rel="noopener" data-copy="eventProduct">Explore HuanHui AI ↗</a>
+      </div>
+    </section>
+
     <!-- (04) DREAM MODE PORTAL (Transitions Paper -> Cosmic Night) -->
     <section id="dream" class="sec-dream" aria-label="Dream mode">
       <div class="dream-sticky">
@@ -203,6 +225,7 @@
             <span class="dream-cta-arr" aria-hidden="true">→</span>
           </button>
 
+          <p id="dream-unavailable" role="status" tabindex="-1"></p>
           <div id="dream-shards-preview" class="dream-shards-preview" aria-label="Held memories status"></div>
         </div>
 
@@ -266,7 +289,7 @@
         <div class="cc-block" data-rv style="--d: .16">
           <span class="aw-label aw-dim">Still awake?</span>
           <button id="footer-enter-dream" class="contact-link contact-dream-btn aw-u" type="button" data-cursor="Enter">Enter the dream →</button>
-          <a id="footer-launcher-link" class="contact-link aw-u" href="http://127.0.0.1:4387/project-showcase/" target="_blank" rel="noopener" data-cursor="Launcher">Project Launcher ↗</a>
+          <a id="footer-launcher-link" class="contact-link aw-u" href="http://127.0.0.1:4387/project-showcase/" target="_blank" rel="noopener" data-cursor="Launcher" hidden>Project Launcher ↗</a>
         </div>
       </div>
 
@@ -310,6 +333,7 @@
             <div class="mm-links">
               <a id="mm-live" class="mm-btn-primary" href="#" target="_blank" rel="noopener">Visit Live Site ↗</a>
               <a id="mm-source" class="mm-btn-secondary" href="#" target="_blank" rel="noopener">Source Code ↗</a>
+              <div id="mm-related-links"></div>
             </div>
           </div>
         </div>
