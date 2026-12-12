@@ -74,6 +74,18 @@ The user observed that the award and event photos were large while the project c
 - Moved the cold-chain detail and its four design/specification links into the “AI 产品与 UX 设计” section before awards.
 - Placed HuanHui AI and the used-car workspace first in that category so visitors can immediately see product examples.
 
+### 2026-12-12 · Compare three work showcase layouts on branch v2
+
+The user felt the vertical 2-column gallery lacked visual hierarchy and forced visitors to scroll back up to switch categories after reading 6–7 items. They also wanted a shorter preview branch name so the resulting URL would be shorter, while keeping both the formal site and the `codex/portfolio-cold-chain-archive` preview intact. Before choosing one layout to publish, they asked to build all three proposed layout directions locally so they could visually compare them.
+
+- Branched `v2` from `codex/portfolio-cold-chain-archive` (commit `53e6880`) with backup tag `preview-before-layout-v2-2026-12-12`.
+- Integrated the cold-chain case study and all four Figma/MasterGo links directly into the work item data instead of repeating a separate block below the grid.
+- Added an interactive layout comparison bar (`?layout=curator`, `?layout=stage`, `?layout=bento`) in the work section while preserving the existing visual theme, bilingual support, awards, events, and optional dream flight game:
+  - `curator`: sticky left category & project-jump rail (horizontal sticky category strip on mobile) paired with a featured hero card and rhythmic 2-column grid.
+  - `stage`: one-screen split stage with an interactive roster on the right (hover or click to switch the main preview).
+  - `bento`: asymmetric 12-column editorial Bento grid paired with a floating bottom category dock that appears while scrolling through `#work`.
+- Publication status: Built and verified locally on branch `v2` (not yet pushed or deployed to Cloudflare Pages). Formal production (`https://fhb-dream-showcase.pages.dev/`) and Codex preview (`https://codex-portfolio-cold-chain-a.fhb-dream-showcase.pages.dev/`) remain unchanged.
+
 ## Project map for the next AI
 
 - index.html contains the page structure, category controls, award section, cold-chain section, event photos, contact details, and game guide.

@@ -14,6 +14,8 @@ import { DreamWorld } from './webgl/dreamWorld.js';
 
 const STORAGE_KEY = 'fhb:dream:v1:reclaimed';
 const LANG_KEY = 'fhb:dream:v1:lang';
+const LAYOUT_KEY = 'fhb:dream:v2:layout';
+const VALID_LAYOUTS = ['curator', 'stage', 'bento'];
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -27,7 +29,27 @@ function loadLang() {
   }
 }
 
+function loadLayout() {
+  try {
+    const param = new URLSearchParams(window.location.search).get('layout');
+    if (VALID_LAYOUTS.includes(param)) return param;
+    const saved = localStorage.getItem(LAYOUT_KEY);
+    if (VALID_LAYOUTS.includes(saved)) return saved;
+  } catch {}
+  return 'curator';
+}
+
+function saveLayout(mode) {
+  try {
+    localStorage.setItem(LAYOUT_KEY, mode);
+  } catch {}
+}
+
 let lang = loadLang();
+let layoutMode = loadLayout();
+let stageActiveIdx = 0;
+let curatorObserver = null;
+let scrollUpdateFn = null;
 const t = (key) => I18N[lang]?.[key] || I18N.en[key] || key;
 
 function loadReclaimed() {
@@ -110,6 +132,13 @@ const catalogRoutes = {
 };
 let category = catalogRoutes[location.hash] || 'ui';
 
+const CATEGORY_DEFS = [
+  { id: 'ui', copyKey: 'uiDesign' },
+  { id: 'code', copyKey: 'builtWork' },
+  { id: 'games', copyKey: 'gameWork' },
+  { id: 'films', copyKey: 'filmWork' },
+];
+
 const catalogItems = {
   ui: [
     SELECTED_WORKS.find((work) => work.id === 'huanhui-ai'),
@@ -122,34 +151,380 @@ const catalogItems = {
   films: EXTRA_ARCHIVE.films,
 };
 
+function getNormalizedItems(cat = category) {
+  return (catalogItems[cat] || []).map((item, i) => {
+    const workIndex = SELECTED_WORKS.indexOf(item);
+    const title = item.titleKey
+      ? t(item.titleKey)
+      : lang === 'zh' && item.titleZh
+      ? item.titleZh
+      : item.title;
+    const altTitle = workIndex !== -1 ? (lang === 'zh' ? item.title : item.titleZh) || '' : '';
+    const primaryUrl = item.liveUrl || item.url;
+    const external = !primaryUrl.startsWith('#');
+    const primaryLabel = item.primaryLabelKey
+      ? t(item.primaryLabelKey)
+      : item.liveLabelKey
+      ? t(item.liveLabelKey)
+      : workIndex !== -1
+      ? t('liveSite')
+      : t('openLink');
+    const meta = workIndex !== -1 ? item.stack : item.metaKey ? t(item.metaKey) : item.meta || '';
+    const summary = workIndex !== -1
+      ? lang === 'zh'
+        ? item.summaryZh
+        : item.summaryEn
+      : item.summaryKey
+      ? t(item.summaryKey)
+      : '';
+    return {
+      raw: item,
+      workIndex,
+      id: item.id || `${cat}-${i + 1}`,
+      num: pad2(i + 1),
+      title,
+      altTitle,
+      kicker:
+        workIndex !== -1
+          ? item.type
+          : item.id === 'cold-chain'
+          ? 'Figma / MasterGo'
+          : cat === 'films'
+          ? t('filmWork')
+          : t('uiDesign'),
+      meta,
+      summary,
+      highlights: workIndex !== -1 && Array.isArray(item.highlights) ? item.highlights : [],
+      cover: item.cover,
+      primaryUrl,
+      primaryLabel,
+      external,
+      relatedLinks: item.relatedLinks || [],
+      caseLinks: item.caseLinks || [],
+      isColdChain: item.id === 'cold-chain',
+    };
+  });
+}
+
+function renderFilterButtons(extraClass = '') {
+  return CATEGORY_DEFS.map(({ id, copyKey }) => `
+    <button type="button" class="${extraClass}" data-filter="${id}" aria-pressed="${String(id === category)}">
+      <span class="cf-name">${t(copyKey)}</span>
+      <span class="catalog-filter-count">${catalogItems[id].length}</span>
+    </button>
+  `).join('');
+}
+
+function renderItemLinks(item, includePrimary = true) {
+  if (item.isColdChain && item.caseLinks.length > 0) {
+    return item.caseLinks
+      .map(
+        ({ url, labelKey }) =>
+          `<a class="work-open-btn" href="${url}" target="_blank" rel="noopener">${t(labelKey)}</a>`
+      )
+      .join('');
+  }
+  const parts = [];
+  if (includePrimary) {
+    parts.push(
+      `<a class="work-open-btn" href="${item.primaryUrl}"${
+        item.external ? ' target="_blank" rel="noopener"' : ''
+      }>${item.primaryLabel}</a>`
+    );
+  }
+  if (item.workIndex !== -1) {
+    parts.push(
+      `<button class="work-open-btn" type="button" data-open-work="${item.workIndex}">${t('detailsLink')}</button>`
+    );
+  }
+  item.relatedLinks.forEach(({ url, labelKey }) => {
+    parts.push(
+      `<a class="work-open-btn work-open-sub" href="${url}" target="_blank" rel="noopener">${t(labelKey)}</a>`
+    );
+  });
+  return parts.join('');
+}
+
+function renderCardHtml(item, extraClasses = '', { showHighlights = false, showSummary = false, badgeText = '' } = {}) {
+  const linkAttrs = item.external ? ' target="_blank" rel="noopener"' : '';
+  const bodyCopy = showSummary && item.summary ? item.summary : item.meta;
+  const highlightsHtml =
+    showHighlights && item.highlights.length > 0
+      ? `<ul class="card-highlights">${item.highlights.map((h) => `<li>${h}</li>`).join('')}</ul>`
+      : '';
+  const badgeHtml = badgeText ? `<span class="curator-badge">${badgeText}</span>` : '';
+  return `
+    <article class="catalog-card ${extraClasses}" id="${item.id}" data-card-id="${item.id}">
+      <a class="card-cover-link" href="${item.primaryUrl}"${linkAttrs}>
+        <div class="extra-thumb"><img src="${item.cover}" alt="${item.title}" loading="lazy" /></div>
+      </a>
+      <div class="card-body">
+        <div class="card-kicker-row">
+          <span class="aw-label aw-dim">${item.num} · ${item.kicker}</span>
+          ${badgeHtml}
+        </div>
+        <h3><a href="${item.primaryUrl}"${linkAttrs}>${item.title} <span aria-hidden="true">${item.external ? '↗' : '↓'}</span></a></h3>
+        ${bodyCopy ? `<p class="card-desc">${bodyCopy}</p>` : ''}
+        ${highlightsHtml}
+        <div class="catalog-actions">${renderItemLinks(item, true)}</div>
+      </div>
+    </article>
+  `;
+}
+
+function setupCuratorObserver() {
+  curatorObserver?.disconnect();
+  curatorObserver = null;
+  if (layoutMode !== 'curator') return;
+  const cards = $$('#work-showcase [data-card-id]');
+  if (cards.length === 0) return;
+
+  const setActiveJump = (id) => {
+    $$('#work-showcase [data-jump-card]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.jumpCard === id);
+    });
+  };
+  setActiveJump(cards[0].dataset.cardId);
+
+  curatorObserver = new IntersectionObserver(
+    (entries) => {
+      const visible = entries
+        .filter((e) => e.isIntersecting)
+        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      if (visible[0]) {
+        setActiveJump(visible[0].target.dataset.cardId);
+      }
+    },
+    { rootMargin: '-22% 0px -56% 0px', threshold: 0.05 }
+  );
+  cards.forEach((card) => curatorObserver.observe(card));
+}
+
+function renderCuratorLayout(items) {
+  const [featured, ...rest] = items;
+  const indexRows = items
+    .map(
+      (item, i) => `
+        <li>
+          <button type="button" class="curator-jump${i === 0 ? ' is-active' : ''}" data-jump-card="${item.id}">
+            <span class="cj-num">${item.num}</span>
+            <span class="cj-title">${item.title}</span>
+          </button>
+        </li>
+      `
+    )
+    .join('');
+
+  const featuredHtml = featured
+    ? renderCardHtml(featured, 'curator-feature', {
+        showHighlights: true,
+        showSummary: true,
+        badgeText: t('featuredTag'),
+      })
+    : '';
+
+  const gridHtml = rest
+    .map((item) =>
+      renderCardHtml(item, `curator-card${item.isColdChain ? ' is-wide-case' : ''}`, {
+        showSummary: item.isColdChain,
+        showHighlights: false,
+      })
+    )
+    .join('');
+
+  return `
+    <div class="curator-shell">
+      <aside class="curator-rail" aria-label="${t('categoriesLabel')}">
+        <div class="curator-rail-block">
+          <span class="aw-label aw-dim curator-rail-label">${t('categoriesLabel')}</span>
+          <div class="curator-filters" role="group" aria-labelledby="catalog-title">
+            ${renderFilterButtons('curator-filter-btn')}
+          </div>
+        </div>
+        <div class="curator-rail-block curator-index-wrap">
+          <span class="aw-label aw-dim curator-rail-label">${t('indexLabel')}</span>
+          <ol class="curator-index">${indexRows}</ol>
+        </div>
+        <a class="aw-u aw-label curator-awards-jump" href="#awards">${t('seeAwards')}</a>
+      </aside>
+      <div class="curator-main">
+        ${featuredHtml}
+        ${rest.length > 0 ? `<div class="curator-grid">${gridHtml}</div>` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function renderStageViewportHtml(items) {
+  const item = items[stageActiveIdx] || items[0];
+  if (!item) return '';
+  const linkAttrs = item.external ? ' target="_blank" rel="noopener"' : '';
+  const hasSteps = items.length > 1;
+  const highlightsHtml =
+    item.highlights.length > 0
+      ? `<ul class="card-highlights">${item.highlights.map((h) => `<li>${h}</li>`).join('')}</ul>`
+      : '';
+
+  return `
+    <div class="stage-card" id="${item.id}">
+      <a class="stage-media" href="${item.primaryUrl}"${linkAttrs}>
+        <img src="${item.cover}" alt="${item.title}" />
+      </a>
+      <div class="stage-body">
+        <div class="stage-meta-top">
+          <span class="aw-label aw-dim">${item.num} / ${pad2(items.length)} · ${item.kicker}</span>
+          ${
+            hasSteps
+              ? `<div class="stage-step-btns">
+                  <button type="button" class="stage-step-btn" data-stage-step="-1">${t('prevItem')}</button>
+                  <button type="button" class="stage-step-btn" data-stage-step="1">${t('nextItem')}</button>
+                </div>`
+              : ''
+          }
+        </div>
+        <h3 class="stage-title"><a href="${item.primaryUrl}"${linkAttrs}>${item.title} <span aria-hidden="true">${item.external ? '↗' : '↓'}</span></a></h3>
+        ${item.altTitle ? `<p class="stage-alt">${item.altTitle}</p>` : ''}
+        ${item.summary ? `<p class="stage-summary">${item.summary}</p>` : ''}
+        ${item.meta ? `<p class="stage-stack aw-label aw-dim">${item.meta}</p>` : ''}
+        ${highlightsHtml}
+        <div class="catalog-actions">${renderItemLinks(item, true)}</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderStageLayout(items) {
+  if (stageActiveIdx >= items.length || stageActiveIdx < 0) stageActiveIdx = 0;
+  const rosterHtml = items
+    .map(
+      (item, i) => `
+        <button type="button" class="stage-row${i === stageActiveIdx ? ' is-active' : ''}" data-stage-idx="${i}" role="option" aria-selected="${String(i === stageActiveIdx)}">
+          <span class="stage-row-thumb"><img src="${item.cover}" alt="" loading="lazy" /></span>
+          <span class="stage-row-copy">
+            <span class="stage-row-kicker aw-label">${item.num} · ${item.kicker}</span>
+            <strong class="stage-row-title">${item.title}</strong>
+          </span>
+          <span class="stage-row-arrow" aria-hidden="true">→</span>
+        </button>
+      `
+    )
+    .join('');
+
+  return `
+    <div class="stage-filters" role="group" aria-labelledby="catalog-title">
+      ${renderFilterButtons('stage-filter-btn')}
+    </div>
+    <div class="stage-shell">
+      <div id="stage-viewport" class="stage-viewport">${renderStageViewportHtml(items)}</div>
+      <div class="stage-roster" role="listbox" aria-label="${t('indexLabel')}">${rosterHtml}</div>
+    </div>
+  `;
+}
+
+function assignBentoSpans(items) {
+  const restCount = Math.max(0, items.length - 1);
+  const restSpansMap = {
+    1: [12],
+    2: [7, 5],
+    3: [7, 5, 12],
+    4: [7, 5, 5, 7],
+    5: [7, 5, 5, 7, 12],
+    6: [7, 5, 5, 7, 6, 6],
+  };
+  const restSpans = restSpansMap[restCount] || items.slice(1).map(() => 6);
+  return items.map((_, i) => (i === 0 ? 12 : restSpans[i - 1] || 6));
+}
+
+function renderBentoLayout(items) {
+  const spans = assignBentoSpans(items);
+  const cardsHtml = items
+    .map((item, i) => {
+      const span = spans[i];
+      const isHero = i === 0;
+      const isWide = span === 12;
+      return renderCardHtml(
+        item,
+        `bento-card bento-span-${span}${isHero ? ' bento-hero-card' : ''}${isWide && !isHero ? ' is-wide-case' : ''}`,
+        {
+          showSummary: isHero || item.isColdChain || isWide,
+          showHighlights: isHero,
+          badgeText: isHero ? t('featuredTag') : '',
+        }
+      );
+    })
+    .join('');
+
+  return `
+    <div class="bento-filters" role="group" aria-labelledby="catalog-title">
+      ${renderFilterButtons('bento-filter-btn')}
+    </div>
+    <div class="bento-grid">${cardsHtml}</div>
+  `;
+}
+
+function updateDockVisibility() {
+  const dock = $('#catalog-dock');
+  if (!dock) return;
+  if (layoutMode !== 'bento' || inDream || $('#memory-modal')?.classList.contains('is-open')) {
+    dock.hidden = true;
+    dock.classList.remove('is-visible');
+    return;
+  }
+  dock.hidden = false;
+  const workEl = $('#work');
+  const filtersEl = $('.bento-filters', workEl);
+  if (!workEl || !filtersEl) {
+    dock.classList.remove('is-visible');
+    return;
+  }
+  const vh = window.innerHeight || 900;
+  const workRect = workEl.getBoundingClientRect();
+  const filtersRect = filtersEl.getBoundingClientRect();
+  const shouldShow = filtersRect.bottom < 88 && workRect.bottom > vh * 0.36;
+  dock.classList.toggle('is-visible', shouldShow);
+}
+
 function renderCatalog() {
-  $$('[data-filter]').forEach((button) => {
-    const filter = button.dataset.filter;
-    button.setAttribute('aria-pressed', String(filter === category));
-    $('.catalog-filter-count', button).textContent = catalogItems[filter].length;
+  const workSec = $('#work');
+  workSec.dataset.layoutMode = layoutMode;
+
+  $$('[data-layout]').forEach((btn) => {
+    const active = btn.dataset.layout === layoutMode;
+    btn.setAttribute('aria-pressed', String(active));
+    btn.setAttribute('aria-selected', String(active));
   });
 
-  $('#works-track').innerHTML = catalogItems[category].map((item) => {
-    const index = SELECTED_WORKS.indexOf(item);
-    const title = item.titleKey ? t(item.titleKey) : lang === 'zh' && item.titleZh ? item.titleZh : item.title;
-    const url = item.liveUrl || item.url;
-    const external = !url.startsWith('#');
-    const coverLink = `<a href="${url}"${external ? ' target="_blank" rel="noopener"' : ''}>
-      <div class="extra-thumb"><img src="${item.cover}" alt="" loading="lazy"></div>
-      <h3>${title} <span aria-hidden="true">${external ? '↗' : '↓'}</span></h3></a>`;
-    if (index === -1) {
-      return `<article class="catalog-card">${coverLink}
-        <p>${item.metaKey ? t(item.metaKey) : item.meta}</p></article>`;
-    }
-    return `<article class="catalog-card">${coverLink}
-      <div class="catalog-actions">
-        <a class="work-open-btn" href="${url}" target="_blank" rel="noopener">${t(item.liveLabelKey || 'liveSite')}</a>
-        <button class="work-open-btn" type="button" data-open-work="${index}">${t('detailsLink')}</button>
-      </div></article>`;
-  }).join('');
+  const hintKey =
+    layoutMode === 'stage'
+      ? 'layoutHintStage'
+      : layoutMode === 'bento'
+      ? 'layoutHintBento'
+      : 'layoutHintCurator';
+  const hintEl = $('#layout-hint');
+  if (hintEl) hintEl.textContent = t(hintKey);
 
-  $('#cold-chain').hidden = category !== 'ui';
+  const items = getNormalizedItems(category);
+  const showcase = $('#work-showcase');
+  curatorObserver?.disconnect();
+  curatorObserver = null;
+
+  if (layoutMode === 'stage') {
+    showcase.innerHTML = renderStageLayout(items);
+  } else if (layoutMode === 'bento') {
+    showcase.innerHTML = renderBentoLayout(items);
+  } else {
+    showcase.innerHTML = renderCuratorLayout(items);
+    setupCuratorObserver();
+  }
+
+  const dock = $('#catalog-dock');
+  if (dock) {
+    dock.innerHTML = `<div class="catalog-dock-inner">${renderFilterButtons('dock-filter-btn')}</div>`;
+  }
+
   $('#dream').hidden = category !== 'games';
+  scrollUpdateFn?.();
+  updateDockVisibility();
 }
 
 function followCatalogHash() {
@@ -158,10 +533,15 @@ function followCatalogHash() {
   if (!next) return;
   if (next !== category) {
     category = next;
-    renderCatalog();
+    stageActiveIdx = 0;
   }
-  const anchor = hash === '#dream' || hash === '#cold-chain' ? hash : '#work';
-  $(anchor).scrollIntoView();
+  if (hash === '#cold-chain' && layoutMode === 'stage') {
+    const idx = catalogItems.ui.findIndex((item) => item.id === 'cold-chain');
+    if (idx !== -1) stageActiveIdx = idx;
+  }
+  renderCatalog();
+  const anchor = hash === '#dream' || hash === '#cold-chain' ? $(hash) : $('#work');
+  (anchor || $('#work')).scrollIntoView();
 }
 
 function updateFlightGuide() {
@@ -345,7 +725,10 @@ function openMemoryModal(idx) {
   const work = SELECTED_WORKS[idx];
   if (!work) return;
   currentModalIdx = idx;
-  const canStep = inDream || SELECTED_WORKS.filter((item) => item.category === work.category).length > 1;
+  const group = inDream
+    ? DREAM_MEMORIES
+    : (catalogItems[category] || []).filter((item) => SELECTED_WORKS.includes(item));
+  const canStep = group.length > 1;
   $('#mm-prev').hidden = $('#mm-next').hidden = !canStep;
   sound.playClick();
 
@@ -391,6 +774,7 @@ function openMemoryModal(idx) {
   const modal = $('#memory-modal');
   modal.classList.add('is-open');
   modal.setAttribute('aria-hidden', 'false');
+  updateDockVisibility();
   if (inDream && dreamWorld) dreamWorld.setPlaying(false);
 }
 
@@ -399,6 +783,7 @@ function closeMemoryModal() {
   if (!modal.classList.contains('is-open')) return;
   modal.classList.remove('is-open');
   modal.setAttribute('aria-hidden', 'true');
+  updateDockVisibility();
   if (inDream && dreamWorld && $('#dream-guide').classList.contains('is-hidden')) {
     dreamWorld.setPlaying(true);
   }
@@ -436,8 +821,10 @@ function initScrollEngine() {
     const nightMix = Math.max(0, Math.min(1, (vh * 0.72 - top) / (vh * 0.6)));
     document.body.classList.toggle('is-night', top < vh * 0.58);
     shardPortal?.setScrollChoreography({ heroFrac, worksFrac: 0, dreamFrac: 0, awardsFrac: nightMix, nightMix });
+    updateDockVisibility();
   }
 
+  scrollUpdateFn = onScroll;
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll);
   onScroll();
@@ -756,25 +1143,109 @@ function bindUIEvents() {
     });
   });
 
-  $$('[data-filter]').forEach((button) => {
-    button.addEventListener('click', () => {
-      category = button.dataset.filter;
-      history.replaceState(null, '', '#work-' + category);
-      renderCatalog();
-    });
-  });
-  window.addEventListener('hashchange', followCatalogHash);
+  const handleFilterClick = (filter) => {
+    if (!filter || !catalogItems[filter]) return;
+    const workEl = $('#work');
+    const workTop = workEl.getBoundingClientRect().top;
+    category = filter;
+    stageActiveIdx = 0;
+    const url = new URL(window.location.href);
+    url.hash = '#work-' + category;
+    history.replaceState(null, '', url.pathname + url.search + url.hash);
+    renderCatalog();
+    sound.playClick();
+    if (workTop < 0 || workTop > window.innerHeight * 0.5) {
+      workEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
-  // Open memory modal from works track
-  $('#works-track').addEventListener('click', (e) => {
+  const selectStageIdx = (nextIdx) => {
+    const items = getNormalizedItems(category);
+    if (items.length === 0) return;
+    const normalized = ((nextIdx % items.length) + items.length) % items.length;
+    if (normalized === stageActiveIdx) return;
+    stageActiveIdx = normalized;
+    const viewport = $('#stage-viewport');
+    if (viewport) viewport.innerHTML = renderStageViewportHtml(items);
+    $$('#work-showcase .stage-row').forEach((row) => {
+      const active = Number(row.dataset.stageIdx) === stageActiveIdx;
+      row.classList.toggle('is-active', active);
+      row.setAttribute('aria-selected', String(active));
+    });
+  };
+
+  $('#work').addEventListener('click', (e) => {
+    const layoutBtn = e.target.closest('[data-layout]');
+    if (layoutBtn) {
+      const next = layoutBtn.dataset.layout;
+      if (VALID_LAYOUTS.includes(next) && next !== layoutMode) {
+        layoutMode = next;
+        stageActiveIdx = 0;
+        saveLayout(layoutMode);
+        const url = new URL(window.location.href);
+        url.searchParams.set('layout', layoutMode);
+        history.replaceState(null, '', url.pathname + url.search + url.hash);
+        sound.playClick();
+        renderCatalog();
+      }
+      return;
+    }
+
+    const filterBtn = e.target.closest('[data-filter]');
+    if (filterBtn) {
+      handleFilterClick(filterBtn.dataset.filter);
+      return;
+    }
+
+    const jumpBtn = e.target.closest('[data-jump-card]');
+    if (jumpBtn) {
+      const target = document.getElementById(jumpBtn.dataset.jumpCard);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+
+    const stageRow = e.target.closest('[data-stage-idx]');
+    if (stageRow) {
+      selectStageIdx(Number(stageRow.dataset.stageIdx));
+      sound.playClick();
+      return;
+    }
+
+    const stageStep = e.target.closest('[data-stage-step]');
+    if (stageStep) {
+      selectStageIdx(stageActiveIdx + Number(stageStep.dataset.stageStep));
+      sound.playClick();
+      return;
+    }
+
     const trigger = e.target.closest('[data-open-work]');
-    if (!trigger) return;
-    openMemoryModal(Number(trigger.dataset.openWork));
+    if (trigger) {
+      openMemoryModal(Number(trigger.dataset.openWork));
+    }
   });
+
+  // Hover preview on Stage roster for desktop fine pointers
+  $('#work').addEventListener('pointerover', (e) => {
+    if (layoutMode !== 'stage' || !window.matchMedia('(hover: hover)').matches) return;
+    const stageRow = e.target.closest('[data-stage-idx]');
+    if (stageRow) selectStageIdx(Number(stageRow.dataset.stageIdx));
+  });
+
+  $('#catalog-dock')?.addEventListener('click', (e) => {
+    const filterBtn = e.target.closest('[data-filter]');
+    if (filterBtn) handleFilterClick(filterBtn.dataset.filter);
+  });
+
+  window.addEventListener('hashchange', followCatalogHash);
 
   function stepProject(step) {
     const current = SELECTED_WORKS[currentModalIdx];
-    const group = inDream ? DREAM_MEMORIES : SELECTED_WORKS.filter((w) => w.category === current.category);
+    const activeGroup = (catalogItems[category] || []).filter((item) => SELECTED_WORKS.includes(item));
+    const group = inDream
+      ? DREAM_MEMORIES
+      : activeGroup.includes(current)
+      ? activeGroup
+      : SELECTED_WORKS.filter((w) => w.category === current.category);
     const next = group[(group.indexOf(current) + step + group.length) % group.length];
     openMemoryModal(SELECTED_WORKS.indexOf(next));
   }

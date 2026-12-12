@@ -132,23 +132,18 @@
         <h2 id="catalog-title" data-copy="catalogTitle">作品展示</h2>
         <a class="aw-u" href="#awards" data-copy="seeAwards">查看获奖记录 ↓</a>
       </div>
-      <div class="catalog-filters" role="group" aria-labelledby="catalog-title">
-        <button type="button" data-filter="ui" aria-controls="works-track"><span data-copy="uiDesign">AI 产品与 UX 设计</span><span class="catalog-filter-count"></span></button>
-        <button type="button" data-filter="code" aria-controls="works-track"><span data-copy="builtWork">设计与代码</span><span class="catalog-filter-count"></span></button>
-        <button type="button" data-filter="games" aria-controls="works-track"><span data-copy="gameWork">游戏</span><span class="catalog-filter-count"></span></button>
-        <button type="button" data-filter="films" aria-controls="works-track"><span data-copy="filmWork">AI 影像</span><span class="catalog-filter-count"></span></button>
-      </div>
-      <div id="works-track" class="catalog-grid"></div>
-      <section id="cold-chain" class="catalog-case" aria-labelledby="cold-chain-title">
-        <h3 id="cold-chain-title" data-copy="coldChainTitle">Shi'anda · Cold Chain Design</h3>
-        <p class="event-summary" data-copy="coldChainSummary">I designed the Shi'anda brand identity in Figma and built UI component libraries for the cold-chain service across desktop and mobile.</p>
-        <div class="event-links">
-          <a class="work-open-btn" href="https://www.figma.com/design/ikqtIedJM77vFQC2pwlE5V/%E9%A3%9F%E5%AE%89%E8%BE%BE%E5%93%81%E7%89%8C%E8%AE%BE%E8%AE%A1?node-id=0-1&amp;t=ZdLmkfeH73UKK7FB-1" target="_blank" rel="noopener" data-copy="coldChainBrand">Brand identity · Figma ↗</a>
-          <a class="work-open-btn" href="https://mastergo.com/goto/YjbJWUsX?page_id=2:20998&amp;file=78947033113529" target="_blank" rel="noopener" data-copy="coldChainDesktop">Desktop components · MasterGo ↗</a>
-          <a class="work-open-btn" href="https://mastergo.com/goto/YjbNzisD?page_id=118:16776&amp;file=70670465465806" target="_blank" rel="noopener" data-copy="coldChainMobile">Mobile components · MasterGo ↗</a>
-          <a class="work-open-btn" href="https://mastergo.com/goto/Ym1sSgmE?page_id=3:59647&amp;file=83000870368127" target="_blank" rel="noopener" data-copy="coldChainSpecs">Field and interaction specifications · MasterGo ↗</a>
+      <div class="layout-switcher-bar">
+        <div class="layout-switcher-group">
+          <span class="aw-label aw-dim" data-copy="layoutModeLabel">布局方案对比</span>
+          <div class="layout-switcher" role="tablist" aria-label="Work showcase layout options">
+            <button type="button" role="tab" data-layout="curator" aria-pressed="true" data-copy="layoutCurator">方案 A · 策展分栏</button>
+            <button type="button" role="tab" data-layout="stage" aria-pressed="false" data-copy="layoutStage">方案 B · 一屏展台</button>
+            <button type="button" role="tab" data-layout="bento" aria-pressed="false" data-copy="layoutBento">方案 C · 杂志画廊 + 悬浮栏</button>
+          </div>
         </div>
-      </section>
+        <p id="layout-hint" class="layout-hint"></p>
+      </div>
+      <div id="work-showcase" class="work-showcase"></div>
       <div id="dream" class="flight-entry" hidden>
         <div><h3 data-copy="flightTitle">梦境飞行</h3><p data-copy="flightInfo"></p></div>
         <button id="enter-dream-cta" class="work-open-btn" type="button" data-copy="playFlight">开始试玩 →</button>
@@ -308,6 +303,7 @@
         <a id="back-to-top" class="aw-u col-right" href="#top" data-cursor="Top">Back to top ↑</a>
       </footer>
     </section>
+    <nav id="catalog-dock" class="catalog-dock" aria-label="Category switcher" hidden></nav>
   </main>
 
   <dialog id="certificate-viewer" class="certificate-viewer">
