@@ -131,7 +131,7 @@ export class DreamWorld {
     this.shardTimer = 0;
     this.nightmareTimer = 0;
     this.heartTimer = 0;
-    this.monolithTimer = 5.5; // First memory appears quickly so player sees the magic early!
+    this.monolithTimer = 0; // First memory appears quickly so player sees the magic early!
 
     this._buildLights();
     this._buildSky();
@@ -527,7 +527,9 @@ export class DreamWorld {
       mem,
       speed: 11.2,
     };
-    this.cb.onToast?.(`MEMORY DETECTED · ${mem.number} ${mem.title.toUpperCase()} — FLY THROUGH TO RECLAIM`);
+    this.cb.onToast?.(document.documentElement.lang === 'zh-CN'
+      ? `飞向发光封面 · ${mem.titleZh}`
+      : `Fly through the glowing cover · ${mem.title}`);
   }
 
   _spawnBurst(origin, colorHex, count = 16) {
@@ -801,13 +803,13 @@ export class DreamWorld {
           this._spawnBurst(m.group.position, m.mem.dreamColorHex || 0x36ff9c, 42);
           this.scene.remove(m.group);
           this.activeMonolith = null;
-          this.monolithTimer = 9.0;
+          this.monolithTimer = 2.0;
           this.cb.onMemoryReclaimed?.(idx, m.mem, [...this.reclaimed]);
         } else if (m.group.position.z > 12) {
           // Missed — will gently re-appear shortly
           this.scene.remove(m.group);
           this.activeMonolith = null;
-          this.monolithTimer = 6.5;
+          this.monolithTimer = 1.5;
         }
       }
 

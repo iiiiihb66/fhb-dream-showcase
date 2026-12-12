@@ -2018,3 +2018,69 @@ body.is-night .work-dream-tag.is-reclaimed { color: var(--emerald); }
   .dg-steps { grid-template-columns: 1fr; }
   .dh-bottom-right { display: none; }
 }
+
+/* Project directory */
+.catalog {
+  position: relative;
+  padding: clamp(40px, 6vw, 88px) var(--m);
+  background: var(--bg);
+}
+#work, #dream, #about, #cold-chain, #events { scroll-margin-top: var(--top); }
+.catalog-head, .flight-entry, .catalog-actions {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+.catalog-head, .flight-entry { justify-content: space-between; }
+.catalog-head h2 { font-size: clamp(32px, 5vw, 68px); font-weight: 500; letter-spacing: -.04em; }
+.catalog-head a, .flight-entry p { font-size: 14px; }
+.catalog-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 24px 0;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.catalog-filters button {
+  padding: 9px 16px;
+  font-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+}
+.catalog-filters button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
+  gap: 32px var(--g);
+}
+.catalog-card h3 { font-size: clamp(16px, 1.4vw, 22px); font-weight: 550; margin: 12px 0 7px; }
+.catalog-card h3 span { font-size: .75em; }
+.catalog-card p { color: var(--fg-dim); font-size: 14px; line-height: 1.6; }
+.catalog-card a:hover h3, a.catalog-card:hover h3 { text-decoration: underline; }
+.catalog-actions { gap: 6px 16px; }
+.flight-entry { margin-top: 28px; padding: 20px 0; border-block: 1px solid var(--line); }
+.flight-entry p { margin-top: 4px; }
+.flight-entry[hidden], #dream-unavailable:empty, .mm-nav-btn[hidden] { display: none; }
+.dg-steps[hidden] { display: none; }
+.dg-card { max-height: 92dvh; overflow: auto; }
+.dream-canvas { touch-action: none; }
+@media (max-width: 660px) {
+  .top-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .nav-mono, .top-nav .nav-links a[href="#about"], .nav-right #btn-sound { display: none; }
+  .nav-brand, .nav-links, .nav-right { white-space: nowrap; }
+  .nav-right { gap: 8px; }
+  .hero-meta { display: flex; align-items: start; flex-direction: column; gap: 14px; }
+  .catalog-filters button { padding: 9px 12px; }
+  .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
+  .catalog-card p, .catalog-actions .work-open-btn { font-size: 12px; }
+  .catalog-actions { align-items: start; flex-direction: column; }
+}
+@media (max-width: 760px) {
+  .dh-top-center { top: 70px; width: calc(100% - 24px); }
+  .dh-top-center .dhs-slot { max-width: 31vw; overflow: hidden; white-space: nowrap; }
+  .dh-top-right { max-width: 76vw; flex-wrap: wrap; justify-content: end; }
+  .dh-brand { display: none; }
+  .dream-toast { top: 150px; width: max-content; max-width: 90vw; text-align: center; }
+}

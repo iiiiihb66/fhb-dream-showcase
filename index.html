@@ -11,10 +11,10 @@
       window.location.replace(preview);
     }
   </script>
-  <title>Fu Hongbo (FHB) — Sites for waking. Worlds for dreaming.</title>
-  <meta name="description" content="Portfolio of Fu Hongbo (FHB) — AI Systems, 3D & Interactive Designer. Read it awake, or float through it in a 3D dream." />
-  <meta property="og:title" content="Fu Hongbo (FHB) — Sites for waking. Worlds for dreaming.">
-  <meta property="og:description" content="Portfolio of Fu Hongbo (FHB) — AI Systems, 3D & Interactive Designer. Read it awake, or float through it in a 3D dream.">
+  <title>傅鸿博 · 设计与交互作品集</title>
+  <meta name="description" content="傅鸿博的界面设计、可在线体验的产品、游戏与 AI 影像作品，附获奖记录与联系方式。" />
+  <meta property="og:title" content="傅鸿博 · 设计与交互作品集">
+  <meta property="og:description" content="傅鸿博的界面设计、可在线体验的产品、游戏与 AI 影像作品，附获奖记录与联系方式。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://fhb-dream-showcase.pages.dev">
   <meta property="og:image" content="https://fhb-dream-showcase.pages.dev/assets/covers/used-car-a2a.webp">
@@ -76,7 +76,7 @@
     <nav class="nav-links" aria-label="Primary">
       <a class="aw-u" href="#work" data-cursor="Work">Work</a>
       <a class="aw-u" href="#about" data-cursor="About">About</a>
-      <a class="aw-u nav-dream-link" href="#dream" data-cursor="Dream">Dream</a>
+      <a class="aw-u" href="#awards" data-copy="awardsLink">获奖</a>
     </nav>
     <div class="nav-clock">
       <span class="aw-dim">Beijing</span>
@@ -97,7 +97,7 @@
     <!-- 00 HERO -->
     <section id="top" class="hero" aria-label="Hero">
       <div class="hero-stage">
-        <h1 class="hero-title" aria-label="Sites for waking. Worlds for dreaming.">
+        <h1 class="hero-title" >
           <span class="hero-line" data-reveal>
             <span>Sites for waking.</span>
           </span>
@@ -119,139 +119,30 @@
           <span>Interaction · AI Cinema · UI/UX</span>
         </div>
         <div class="hm-actions">
-          <button id="hold-dream-btn" class="hold-trigger" type="button" data-hold data-cursor="Hold">
-            <span class="hold-ring" aria-hidden="true">
-              <svg viewBox="0 0 36 36">
-                <circle class="hr-bg" cx="18" cy="18" r="15" />
-                <circle id="hold-ring-arc" class="hr-fg" cx="18" cy="18" r="15" />
-              </svg>
-              <i class="hr-dot"></i>
-            </span>
-            <span class="hold-copy">
-              <strong>Touch to dream</strong>
-              <small>Press &amp; hold · 长按入梦</small>
-            </span>
-          </button>
-          <a class="hero-scroll aw-u" href="#about" data-cursor="Scroll">Scroll to explore ↓</a>
+          <a class="work-open-btn" href="#work" data-copy="browseWork">浏览作品 ↓</a>
+          <a class="hero-ext aw-u" href="#awards" data-copy="awardsLink">获奖</a>
           <a class="hero-ext aw-u" href="#events" data-copy="eventJump">WaytoAGI talk ↓</a>
           <a class="hero-ext aw-u" href="https://github.com/iiiiihb66" target="_blank" rel="noopener" data-cursor="GitHub">GitHub ↗</a>
         </div>
       </div>
     </section>
 
-    <!-- (01) ABOUT -->
-    <section id="about" class="sec-about" aria-label="About">
-      <div class="aw-grid aw-label sec-head" data-rv>
-        <span>(01) About</span>
-        <span class="aw-dim col-mid">Manifesto · 自述</span>
-        <span class="aw-dim col-right">Waking Archive</span>
+    <section id="work" class="catalog" aria-labelledby="catalog-title">
+      <div class="catalog-head">
+        <h2 id="catalog-title" data-copy="catalogTitle">作品目录</h2>
+        <a class="aw-u" href="#awards" data-copy="seeAwards">查看获奖记录 ↓</a>
       </div>
-
-      <p class="about-statement" data-rv>
-        I design and build interfaces that stay with you like a <em>memory</em> — where AI agents, 3D, motion and interaction become one experience.
-      </p>
-
-      <div class="aw-grid about-bio">
-        <div class="bio-en" data-rv style="--d: .06">
-          <p id="about-en"></p>
-        </div>
-        <div class="bio-zh" data-rv style="--d: .14">
-          <p id="about-zh"></p>
-        </div>
+      <div class="catalog-filters" role="group" aria-labelledby="catalog-title">
+        <button type="button" data-filter="ui" aria-controls="works-track" data-copy="uiDesign">UI / UX 设计</button>
+        <button type="button" data-filter="code" aria-controls="works-track" data-copy="builtWork">设计与代码</button>
+        <button type="button" data-filter="games" aria-controls="works-track" data-copy="gameWork">游戏</button>
+        <button type="button" data-filter="films" aria-controls="works-track" data-copy="filmWork">AI 影像</button>
       </div>
-    </section>
-
-    <!-- (02) DISCIPLINES -->
-    <section id="disciplines" class="sec-disc" aria-label="Disciplines">
-      <div class="aw-grid aw-label sec-head" data-rv>
-        <span>(02) Disciplines</span>
-        <span class="aw-dim col-mid">Practice Spectrum</span>
-        <span class="aw-dim col-right">06 Fields</span>
-      </div>
-      <ol id="disciplines-list" class="disc-list"></ol>
-    </section>
-
-    <!-- (03) SELECTED WORKS (Sticky Horizontal Gallery) -->
-    <section id="work" class="sec-works" aria-label="Selected works">
-      <div class="works-sticky">
-        <div class="aw-grid aw-label works-head">
-          <span>(03) Selected works</span>
-          <div class="works-progress-wrap">
-            <div class="works-progress-bar"><span id="works-progress-fill"></span></div>
-            <div class="works-nav-btns">
-              <button id="work-prev" type="button" aria-label="Previous project" data-cursor="Prev">←</button>
-              <button id="work-next" type="button" aria-label="Next project" data-cursor="Next">→</button>
-            </div>
-          </div>
-          <span id="works-counter" class="col-right">01 / 06</span>
-        </div>
-
-        <div id="works-track" class="works-track"></div>
-      </div>
-    </section>
-
-    <section id="cold-chain" class="sec-events" aria-labelledby="cold-chain-title">
-      <h2 id="cold-chain-title" class="archive-feature-title" data-copy="coldChainTitle">Shi'anda · Cold Chain Design</h2>
-      <p class="event-summary" data-copy="coldChainSummary">I designed the Shi'anda brand identity in Figma and built UI component libraries for the cold-chain service across desktop and mobile.</p>
-      <div class="event-links">
-        <a class="work-open-btn" href="https://www.figma.com/design/ikqtIedJM77vFQC2pwlE5V/%E9%A3%9F%E5%AE%89%E8%BE%BE%E5%93%81%E7%89%8C%E8%AE%BE%E8%AE%A1?node-id=0-1&amp;t=ZdLmkfeH73UKK7FB-1" target="_blank" rel="noopener" data-copy="coldChainBrand">Brand identity · Figma ↗</a>
-        <a class="work-open-btn" href="https://mastergo.com/goto/YjbJWUsX?page_id=2:20998&amp;file=78947033113529" target="_blank" rel="noopener" data-copy="coldChainDesktop">Desktop components · MasterGo ↗</a>
-        <a class="work-open-btn" href="https://mastergo.com/goto/YjbNzisD?page_id=118:16776&amp;file=70670465465806" target="_blank" rel="noopener" data-copy="coldChainMobile">Mobile components · MasterGo ↗</a>
-        <a class="work-open-btn" href="https://mastergo.com/goto/Ym1sSgmE?page_id=3:59647&amp;file=83000870368127" target="_blank" rel="noopener" data-copy="coldChainSpecs">Field and interaction specifications · MasterGo ↗</a>
-      </div>
-    </section>
-
-    <section id="events" class="sec-events" aria-labelledby="event-title">
-      <p class="event-label aw-label" data-copy="eventLabel">Recent event</p>
-      <h2 id="event-title" class="archive-feature-title" data-copy="eventTitle">HuanHui AI at WaytoAGI</h2>
-      <p class="event-summary" data-copy="eventSummary">I introduced HuanHui AI, an e-commerce visual production tool that helps small businesses and store operators turn existing product materials into images for their listings.</p>
-      <div class="event-photos">
-        <figure>
-          <img src="./assets/events/waytoagi-huanhui-talk.webp" width="1440" height="960" loading="lazy" alt="Fu Hongbo speaking at the WaytoAGI event" data-alt="eventTalk" />
-          <figcaption data-copy="eventTalk">Fu Hongbo speaking at the WaytoAGI event</figcaption>
-        </figure>
-        <figure>
-          <img src="./assets/events/waytoagi-huanhui-stage.webp" width="1440" height="960" loading="lazy" alt="HuanHui AI presentation on the venue’s curved screen" data-alt="eventStage" />
-          <figcaption data-copy="eventStage">HuanHui AI presentation on the venue’s curved screen</figcaption>
-        </figure>
-      </div>
-      <div class="event-links">
-        <a class="work-open-btn" href="https://m.alltuu.com/album/bd8a52e8911b19adcd2f6460d232da8b/?from=appmessage&amp;menu=live" target="_blank" rel="noopener" data-copy="eventAlbum">Event photo album ↗</a>
-        <a class="work-open-btn" href="https://weixin.qq.com/sph/A322NEKk07" target="_blank" rel="noopener" data-copy="eventVideo">WeChat Channels video ↗</a>
-        <a class="work-open-btn" href="https://huanhui-ai.pages.dev/" target="_blank" rel="noopener" data-copy="eventProduct">Explore HuanHui AI ↗</a>
-      </div>
-    </section>
-
-    <!-- (04) DREAM MODE PORTAL (Transitions Paper -> Cosmic Night) -->
-    <section id="dream" class="sec-dream" aria-label="Dream mode">
-      <div class="dream-sticky">
-        <div class="aw-grid aw-label dream-top">
-          <span>(04) Dream mode</span>
-          <span class="col-mid">Interactive 3D Playable Archive</span>
-          <span id="dream-status-badge" class="col-right">0 / 3 Reclaimed</span>
-        </div>
-
-        <div class="dream-center">
-          <p class="dream-headline" data-rv>
-            <span class="dh-1">There is another way</span>
-            <span class="dh-2">to <em>see</em> this archive.</span>
-          </p>
-          <p class="dream-zh" data-rv style="--d: .08">还有另一种打开这份作品集的方式——潜入三维星梦，夺回被封存的三段记忆。</p>
-
-          <button id="enter-dream-cta" class="dream-cta" type="button" data-cursor="Enter">
-            <span class="dream-cta-orb" aria-hidden="true"><i></i><i></i></span>
-            <span class="dream-cta-label">Enter the dream</span>
-            <span class="dream-cta-arr" aria-hidden="true">→</span>
-          </button>
-
-          <p id="dream-unavailable" role="status" tabindex="-1"></p>
-          <div id="dream-shards-preview" class="dream-shards-preview" aria-label="Held memories status"></div>
-        </div>
-
-        <div class="aw-grid aw-label dream-foot">
-          <span>Three projects are held by the dream — win them back</span>
-          <span class="col-right">Mouse / WASD · Overdrive · WebGL</span>
-        </div>
+      <div id="works-track" class="catalog-grid"></div>
+      <div id="dream" class="flight-entry" hidden>
+        <div><h3 data-copy="flightTitle">梦境飞行</h3><p data-copy="flightInfo"></p></div>
+        <button id="enter-dream-cta" class="work-open-btn" type="button" data-copy="playFlight">开始试玩 →</button>
+        <p id="dream-unavailable" role="status" tabindex="-1"></p>
       </div>
     </section>
 
@@ -318,18 +209,70 @@
 
       <div id="awards-ledger" class="awards-ledger"></div>
 
-      <!-- Secondary Curated Archive: AI Cinema & Design Systems -->
-      <div id="ai-films" class="extra-archive" data-rv>
-        <div class="aw-grid aw-label extra-head">
-          <span>(05.5) Extended Archive</span>
-          <div class="extra-tabs" role="tablist">
-            <button class="extra-tab is-active" type="button" role="tab" aria-selected="true" data-archive-tab="films">AI Cinema (07)</button>
-            <button class="extra-tab" type="button" role="tab" aria-selected="false" data-archive-tab="designs">Figma Systems (04)</button>
-          </div>
-          <span class="aw-dim col-right">Click to open ↗</span>
-        </div>
-        <div id="extra-grid" class="extra-grid"></div>
+    </section>
+
+    <section id="cold-chain" class="sec-events" aria-labelledby="cold-chain-title">
+      <h2 id="cold-chain-title" class="archive-feature-title" data-copy="coldChainTitle">Shi'anda · Cold Chain Design</h2>
+      <p class="event-summary" data-copy="coldChainSummary">I designed the Shi'anda brand identity in Figma and built UI component libraries for the cold-chain service across desktop and mobile.</p>
+      <div class="event-links">
+        <a class="work-open-btn" href="https://www.figma.com/design/ikqtIedJM77vFQC2pwlE5V/%E9%A3%9F%E5%AE%89%E8%BE%BE%E5%93%81%E7%89%8C%E8%AE%BE%E8%AE%A1?node-id=0-1&amp;t=ZdLmkfeH73UKK7FB-1" target="_blank" rel="noopener" data-copy="coldChainBrand">Brand identity · Figma ↗</a>
+        <a class="work-open-btn" href="https://mastergo.com/goto/YjbJWUsX?page_id=2:20998&amp;file=78947033113529" target="_blank" rel="noopener" data-copy="coldChainDesktop">Desktop components · MasterGo ↗</a>
+        <a class="work-open-btn" href="https://mastergo.com/goto/YjbNzisD?page_id=118:16776&amp;file=70670465465806" target="_blank" rel="noopener" data-copy="coldChainMobile">Mobile components · MasterGo ↗</a>
+        <a class="work-open-btn" href="https://mastergo.com/goto/Ym1sSgmE?page_id=3:59647&amp;file=83000870368127" target="_blank" rel="noopener" data-copy="coldChainSpecs">Field and interaction specifications · MasterGo ↗</a>
       </div>
+    </section>
+
+    <section id="events" class="sec-events" aria-labelledby="event-title">
+      <p class="event-label aw-label" data-copy="eventLabel">Recent event</p>
+      <h2 id="event-title" class="archive-feature-title" data-copy="eventTitle">HuanHui AI at WaytoAGI</h2>
+      <p class="event-summary" data-copy="eventSummary">I introduced HuanHui AI, an e-commerce visual production tool that helps small businesses and store operators turn existing product materials into images for their listings.</p>
+      <div class="event-photos">
+        <figure>
+          <img src="./assets/events/waytoagi-huanhui-talk.webp" width="1440" height="960" loading="lazy" alt="Fu Hongbo speaking at the WaytoAGI event" data-alt="eventTalk" />
+          <figcaption data-copy="eventTalk">Fu Hongbo speaking at the WaytoAGI event</figcaption>
+        </figure>
+        <figure>
+          <img src="./assets/events/waytoagi-huanhui-stage.webp" width="1440" height="960" loading="lazy" alt="HuanHui AI presentation on the venue’s curved screen" data-alt="eventStage" />
+          <figcaption data-copy="eventStage">HuanHui AI presentation on the venue’s curved screen</figcaption>
+        </figure>
+      </div>
+      <div class="event-links">
+        <a class="work-open-btn" href="https://m.alltuu.com/album/bd8a52e8911b19adcd2f6460d232da8b/?from=appmessage&amp;menu=live" target="_blank" rel="noopener" data-copy="eventAlbum">Event photo album ↗</a>
+        <a class="work-open-btn" href="https://weixin.qq.com/sph/A322NEKk07" target="_blank" rel="noopener" data-copy="eventVideo">WeChat Channels video ↗</a>
+        <a class="work-open-btn" href="https://huanhui-ai.pages.dev/" target="_blank" rel="noopener" data-copy="eventProduct">Explore HuanHui AI ↗</a>
+      </div>
+    </section>
+
+    <!-- (01) ABOUT -->
+    <section id="about" class="sec-about" aria-label="About">
+      <div class="aw-grid aw-label sec-head" data-rv>
+        <span>(01) About</span>
+        <span class="aw-dim col-mid">Manifesto · 自述</span>
+        <span class="aw-dim col-right">Waking Archive</span>
+      </div>
+
+      <p class="about-statement" data-rv>
+        I design and build interfaces that stay with you like a <em>memory</em> — where AI agents, 3D, motion and interaction become one experience.
+      </p>
+
+      <div class="aw-grid about-bio">
+        <div class="bio-en" data-rv style="--d: .06">
+          <p id="about-en"></p>
+        </div>
+        <div class="bio-zh" data-rv style="--d: .14">
+          <p id="about-zh"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- (02) DISCIPLINES -->
+    <section id="disciplines" class="sec-disc" aria-label="Disciplines">
+      <div class="aw-grid aw-label sec-head" data-rv>
+        <span>(02) Disciplines</span>
+        <span class="aw-dim col-mid">Practice Spectrum</span>
+        <span class="aw-dim col-right">06 Fields</span>
+      </div>
+      <ol id="disciplines-list" class="disc-list"></ol>
     </section>
 
     <!-- (06) CONTACT & FOOTER -->
@@ -356,13 +299,13 @@
         </div>
         <div class="cc-block" data-rv style="--d: .16">
           <span class="aw-label aw-dim">Still awake?</span>
-          <button id="footer-enter-dream" class="contact-link contact-dream-btn aw-u" type="button" data-cursor="Enter">Enter the dream →</button>
+          <a class="contact-link aw-u" href="#work-games" data-copy="gameWork">游戏</a>
           <a id="footer-launcher-link" class="contact-link aw-u" href="http://127.0.0.1:4387/project-showcase/" target="_blank" rel="noopener" data-cursor="Launcher" hidden>Project Launcher ↗</a>
         </div>
       </div>
 
       <footer class="aw-grid aw-label site-footer">
-        <span class="aw-dim">© 2026 Fu Hongbo (FHB) — Sites for waking. Worlds for dreaming.</span>
+        <span class="aw-dim">© 2026 傅鸿博 · 设计与交互作品集</span>
         <a id="back-to-top" class="aw-u col-right" href="#top" data-cursor="Top">Back to top ↑</a>
       </footer>
     </section>
@@ -479,18 +422,8 @@
           </div>
           <div class="dg-step">
             <span class="dg-icon dg-cyan">◆</span>
-            <strong>Collect Shards</strong>
-            <p>Absorb star shards to charge Overdrive; hearts restore stability.</p>
-          </div>
-          <div class="dg-step">
-            <span class="dg-icon dg-emerald">◎</span>
-            <strong>Overdrive</strong>
-            <p>At 100%, Click or press Space to shatter nightmares &amp; summon a Memory.</p>
-          </div>
-          <div class="dg-step">
-            <span class="dg-icon dg-pink">❖</span>
-            <strong>Reclaim</strong>
-            <p>Fly through glowing 3D project monoliths to unlock all 3 FHB memories.</p>
+            <strong>Collect the covers</strong>
+            <p>Fly through each glowing frame. Avoid the red rocks.</p>
           </div>
         </div>
         <div class="dg-actions">
