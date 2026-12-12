@@ -92,8 +92,15 @@ After comparing the three layouts, the user preferred Scheme A (`curator`) but n
   - `a1-curated`: renders all four categories continuously (deduplicated) with live left-rail scroll-spy accordion, keeping flagship cards open and folding extra items behind an inline expand bar with preview thumbnails.
   - `a1-full`: renders all four categories continuously with every item expanded and live left-rail scroll-spy.
   - `a2-relay`: keeps the focused single-category view and adds a visual Next-Category relay card (with 3 cover previews and quick-jump pills) at the bottom of each category.
-- Integrated `#dream` inside `#chapter-games` when browsing continuous flow modes, and added a 3-column compact film grid for AI cinema items.
-- Publication status: Built and verified locally on branch `v2` (not yet pushed or deployed to Cloudflare Pages). Formal production and Codex preview remain unchanged.
+- Integrated `#dream` inside `#chapter-games` when browsing continuous flow modes, and added a 3-column compact film grid for AI cinema items (commit `afa59a6`).
+- Publication status: Intermediate local comparison step on branch `v2` before final selection.
+
+### 2026-12-12 · Finalize continuous full-open curator flow on branch v2
+
+The user selected the continuous full-open layout (`A1 · 连续流全展开`) because showing all four categories expanded consecutively highlights the breadth and volume of their work without requiring visitors to notice or click sidebar tabs.
+
+- Removed the temporary comparison bar, unused `a1-curated` folding logic, and `a2-relay` code so branch `v2` ships only the clean continuous full-open curator showcase (18 deduplicated works across 4 chapters, Cold Chain 4-link wide card, `#dream` inside `#chapter-games`, 3-column AI film grid, and live left-rail/mobile-bar scroll-spy).
+- Target short preview alias: `https://v2.fhb-dream-showcase.pages.dev/` (formal production `https://fhb-dream-showcase.pages.dev/` and `codex/portfolio-cold-chain-archive` preview `https://codex-portfolio-cold-chain-a.fhb-dream-showcase.pages.dev/` remain unchanged).
 
 ## Project map for the next AI
 

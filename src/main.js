@@ -14,8 +14,6 @@ import { DreamWorld } from './webgl/dreamWorld.js';
 
 const STORAGE_KEY = 'fhb:dream:v1:reclaimed';
 const LANG_KEY = 'fhb:dream:v1:lang';
-const MODE_KEY = 'fhb:dream:v2:mode';
-const VALID_MODES = ['a1-curated', 'a1-full', 'a2-relay'];
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -29,28 +27,9 @@ function loadLang() {
   }
 }
 
-function loadMode() {
-  try {
-    const param = new URLSearchParams(window.location.search).get('mode');
-    if (VALID_MODES.includes(param)) return param;
-    const saved = localStorage.getItem(MODE_KEY);
-    if (VALID_MODES.includes(saved)) return saved;
-  } catch {}
-  return 'a1-curated';
-}
-
-function saveMode(mode) {
-  try {
-    localStorage.setItem(MODE_KEY, mode);
-  } catch {}
-}
-
 let lang = loadLang();
-let viewMode = loadMode();
-let expandedChapters = new Set();
 let activeSpyCategory = 'ui';
 let activeSpyCardId = '';
-let curatorObserver = null;
 let scrollUpdateFn = null;
 const t = (key) => I18N[lang]?.[key] || I18N.en[key] || key;
 
@@ -132,7 +111,6 @@ const catalogRoutes = {
   '#work-ui': 'ui', '#work-code': 'code', '#work-games': 'games', '#work-films': 'films',
   '#ai-films': 'films', '#cold-chain': 'ui', '#dream': 'games', '#dream-mode': 'games',
 };
-let category = catalogRoutes[location.hash] || 'ui';
 
 const CATEGORY_DEFS = [
   { id: 'ui', copyKey: 'uiDesign' },
@@ -148,28 +126,21 @@ const catalogItems = {
     ...EXTRA_ARCHIVE.designs,
     ...SELECTED_WORKS.filter((work) => work.category === 'ui'),
   ],
-  code: SELECTED_WORKS.filter((work) => work.category === 'code'),
+  code: SELECTED_WORKS.filter(
+    (work) => work.category === 'code' && work.id !== 'huanhui-ai' && work.id !== 'used-car-a2a'
+  ),
   games: SELECTED_WORKS.filter((work) => work.category === 'games'),
   films: EXTRA_ARCHIVE.films,
 };
 
-// Deduplicated flow for continuous 4-chapter scrolling (A1).
-const continuousCatalogItems = {
-  ui: catalogItems.ui,
-  code: catalogItems.code.filter((work) => work.id !== 'huanhui-ai' && work.id !== 'used-car-a2a'),
-  games: catalogItems.games,
-  films: catalogItems.films,
-};
-
-function getNormalizedItems(cat = category, sourceMap = catalogItems) {
-  return (sourceMap[cat] || []).map((item, i) => {
+function getNormalizedItems(cat) {
+  return (catalogItems[cat] || []).map((item, i) => {
     const workIndex = SELECTED_WORKS.indexOf(item);
     const title = item.titleKey
       ? t(item.titleKey)
       : lang === 'zh' && item.titleZh
       ? item.titleZh
       : item.title;
-    const altTitle = workIndex !== -1 ? (lang === 'zh' ? item.title : item.titleZh) || '' : '';
     const primaryUrl = item.liveUrl || item.url;
     const external = !primaryUrl.startsWith('#');
     const primaryLabel = item.primaryLabelKey
@@ -193,7 +164,6 @@ function getNormalizedItems(cat = category, sourceMap = catalogItems) {
       id: item.id || `${cat}-${i + 1}`,
       num: pad2(i + 1),
       title,
-      altTitle,
       kicker:
         workIndex !== -1
           ? item.type
@@ -214,15 +184,6 @@ function getNormalizedItems(cat = category, sourceMap = catalogItems) {
       isColdChain: item.id === 'cold-chain',
     };
   });
-}
-
-function renderFilterButtons(extraClass = '') {
-  return CATEGORY_DEFS.map(({ id, copyKey }) => `
-    <button type="button" class="${extraClass}" data-filter="${id}" aria-pressed="${String(id === category)}">
-      <span class="cf-name">${t(copyKey)}</span>
-      <span class="catalog-filter-count">${catalogItems[id].length}</span>
-    </button>
-  `).join('');
 }
 
 function renderItemLinks(item, includePrimary = true) {
@@ -307,7 +268,6 @@ function applyContinuousSpyDOM() {
 }
 
 function updateContinuousScrollSpy() {
-  if (viewMode === 'a2-relay') return;
   const chapters = $$('#work-showcase .curator-chapter');
   if (chapters.length === 0) return;
   const vh = window.innerHeight || 900;
@@ -335,39 +295,11 @@ function updateContinuousScrollSpy() {
   applyContinuousSpyDOM();
 }
 
-function setupRelayObserver() {
-  curatorObserver?.disconnect();
-  curatorObserver = null;
-  if (viewMode !== 'a2-relay') return;
-  const cards = $$('#work-showcase [data-card-id]');
-  if (cards.length === 0) return;
-
-  const setActiveJump = (id) => {
-    $$('#work-showcase [data-jump-card]').forEach((btn) => {
-      btn.classList.toggle('is-active', btn.dataset.jumpCard === id);
-    });
-  };
-  setActiveJump(cards[0].dataset.cardId);
-
-  curatorObserver = new IntersectionObserver(
-    (entries) => {
-      const visible = entries
-        .filter((e) => e.isIntersecting)
-        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-      if (visible[0]) {
-        setActiveJump(visible[0].target.dataset.cardId);
-      }
-    },
-    { rootMargin: '-22% 0px -56% 0px', threshold: 0.05 }
-  );
-  cards.forEach((card) => curatorObserver.observe(card));
-}
-
-function renderContinuousCurator(isCuratedFold) {
+function renderContinuousCurator() {
   const chaptersData = CATEGORY_DEFS.map((def, idx) => ({
     ...def,
     chapterNum: pad2(idx + 1),
-    items: getNormalizedItems(def.id, continuousCatalogItems),
+    items: getNormalizedItems(def.id),
   }));
 
   const railNavHtml = chaptersData
@@ -377,7 +309,7 @@ function renderContinuousCurator(isCuratedFold) {
         .map(
           (item) => `
             <li>
-              <button type="button" class="curator-jump${item.id === activeSpyCardId ? ' is-active' : ''}" data-jump-card="${item.id}" data-jump-cat="${id}">
+              <button type="button" class="curator-jump${item.id === activeSpyCardId ? ' is-active' : ''}" data-jump-card="${item.id}">
                 <span class="cj-num">${item.num}</span>
                 <span class="cj-title">${item.title}</span>
               </button>
@@ -401,10 +333,6 @@ function renderContinuousCurator(isCuratedFold) {
     .map(({ id, copyKey, chapterNum, items }) => {
       const [featured, ...rest] = items;
       const isFilms = id === 'films';
-      const defaultSecondaryLimit = isFilms ? 3 : 2;
-      const isExpanded = !isCuratedFold || expandedChapters.has(id);
-      const visibleRest = isExpanded ? rest : rest.slice(0, defaultSecondaryLimit);
-      const hiddenRest = isExpanded ? [] : rest.slice(defaultSecondaryLimit);
 
       const featuredHtml = featured
         ? renderCardHtml(featured, 'curator-feature', {
@@ -416,36 +344,13 @@ function renderContinuousCurator(isCuratedFold) {
         : '';
 
       const gridClass = isFilms ? 'curator-grid curator-film-grid' : 'curator-grid';
-      const gridHtml = visibleRest
+      const gridHtml = rest
         .map((item) =>
           renderCardHtml(item, `curator-card${item.isColdChain ? ' is-wide-case' : ''}`, {
             showSummary: item.isColdChain,
           })
         )
         .join('');
-
-      let foldToggleHtml = '';
-      if (isCuratedFold && rest.length > defaultSecondaryLimit) {
-        if (hiddenRest.length > 0) {
-          const thumbs = hiddenRest
-            .slice(0, 3)
-            .map((h) => `<img src="${h.cover}" alt="" loading="lazy" />`)
-            .join('');
-          const label = t('expandMore').replace('{n}', String(hiddenRest.length));
-          foldToggleHtml = `
-            <button type="button" class="chapter-expand-btn" data-expand-cat="${id}">
-              <span class="ceb-copy">${label}</span>
-              <span class="ceb-thumbs" aria-hidden="true">${thumbs}</span>
-            </button>
-          `;
-        } else {
-          foldToggleHtml = `
-            <button type="button" class="chapter-expand-btn is-collapse" data-expand-cat="${id}">
-              <span class="ceb-copy">${t('collapseMore')}</span>
-            </button>
-          `;
-        }
-      }
 
       return `
         <section class="curator-chapter" id="chapter-${id}" data-chapter="${id}">
@@ -455,8 +360,7 @@ function renderContinuousCurator(isCuratedFold) {
             <span class="curator-chapter-count aw-label">${items.length}</span>
           </header>
           ${featuredHtml}
-          ${visibleRest.length > 0 ? `<div class="${gridClass}">${gridHtml}</div>` : ''}
-          ${foldToggleHtml}
+          ${rest.length > 0 ? `<div class="${gridClass}">${gridHtml}</div>` : ''}
           ${id === 'games' ? '<div id="dream-slot"></div>' : ''}
         </section>
       `;
@@ -477,144 +381,22 @@ function renderContinuousCurator(isCuratedFold) {
   `;
 }
 
-function renderRelayCurator() {
-  const items = getNormalizedItems(category, catalogItems);
-  const [featured, ...rest] = items;
-  const indexRows = items
-    .map(
-      (item, i) => `
-        <li>
-          <button type="button" class="curator-jump${i === 0 ? ' is-active' : ''}" data-jump-card="${item.id}">
-            <span class="cj-num">${item.num}</span>
-            <span class="cj-title">${item.title}</span>
-          </button>
-        </li>
-      `
-    )
-    .join('');
-
-  const featuredHtml = featured
-    ? renderCardHtml(featured, 'curator-feature', {
-        showHighlights: true,
-        showSummary: true,
-        badgeText: t('featuredTag'),
-        eager: true,
-      })
-    : '';
-
-  const gridClass = category === 'films' ? 'curator-grid curator-film-grid' : 'curator-grid';
-  const gridHtml = rest
-    .map((item) =>
-      renderCardHtml(item, `curator-card${item.isColdChain ? ' is-wide-case' : ''}`, {
-        showSummary: item.isColdChain,
-      })
-    )
-    .join('');
-
-  const curIdx = CATEGORY_DEFS.findIndex((c) => c.id === category);
-  const nextIdx = (curIdx + 1) % CATEGORY_DEFS.length;
-  const nextDef = CATEGORY_DEFS[nextIdx];
-  const nextItems = getNormalizedItems(nextDef.id, catalogItems);
-  const otherDefs = CATEGORY_DEFS.filter((c) => c.id !== category && c.id !== nextDef.id);
-
-  const relayHtml = `
-    <aside class="relay-card" aria-label="${t('nextChapterLabel')}">
-      <div class="relay-copy">
-        <span class="aw-label aw-dim">${t('nextChapterLabel')} · ${pad2(nextIdx + 1)} / 04</span>
-        <h3>${t(nextDef.copyKey)} <span class="relay-count">${nextItems.length}</span></h3>
-        <p class="relay-preview-names">${nextItems.slice(0, 3).map((x) => x.title).join(' · ')}</p>
-        <div class="relay-actions">
-          <button type="button" class="relay-cta-btn" data-filter="${nextDef.id}">
-            <span>${t('continueTo')} ${t(nextDef.copyKey)} (${nextItems.length})</span>
-            <span aria-hidden="true">→</span>
-          </button>
-        </div>
-        <div class="relay-others">
-          <span class="aw-label aw-dim">${t('otherCategories')}</span>
-          ${otherDefs
-            .map(
-              (d) =>
-                `<button type="button" class="relay-pill-btn" data-filter="${d.id}">${t(d.copyKey)} (${catalogItems[d.id].length})</button>`
-            )
-            .join('')}
-        </div>
-      </div>
-      <div class="relay-thumbs" aria-hidden="true">
-        ${nextItems
-          .slice(0, 3)
-          .map((x) => `<figure class="relay-thumb"><img src="${x.cover}" alt="" loading="lazy" /></figure>`)
-          .join('')}
-      </div>
-    </aside>
-  `;
-
-  return `
-    <div class="curator-shell">
-      <aside class="curator-rail" aria-label="${t('categoriesLabel')}">
-        <div class="curator-rail-block">
-          <span class="aw-label aw-dim curator-rail-label">${t('categoriesLabel')}</span>
-          <div class="curator-filters" role="group" aria-labelledby="catalog-title">
-            ${renderFilterButtons('curator-filter-btn')}
-          </div>
-        </div>
-        <div class="curator-rail-block curator-index-wrap">
-          <span class="aw-label aw-dim curator-rail-label">${t('indexLabel')}</span>
-          <ol class="curator-index">${indexRows}</ol>
-        </div>
-        <a class="aw-u aw-label curator-awards-jump" href="#awards">${t('seeAwards')}</a>
-      </aside>
-      <div class="curator-main">
-        ${featuredHtml}
-        ${rest.length > 0 ? `<div class="${gridClass}">${gridHtml}</div>` : ''}
-        ${relayHtml}
-      </div>
-    </div>
-  `;
-}
-
 function renderCatalog() {
   const workSec = $('#work');
-  workSec.dataset.viewMode = viewMode;
-
-  $$('[data-mode]').forEach((btn) => {
-    const active = btn.dataset.mode === viewMode;
-    btn.setAttribute('aria-pressed', String(active));
-    btn.setAttribute('aria-selected', String(active));
-  });
-
-  const hintKey =
-    viewMode === 'a1-full'
-      ? 'hintA1Full'
-      : viewMode === 'a2-relay'
-      ? 'hintA2Relay'
-      : 'hintA1Curated';
-  const hintEl = $('#layout-hint');
-  if (hintEl) hintEl.textContent = t(hintKey);
-
   // Preserve the live #dream node before replacing #work-showcase markup.
   const dreamEl = $('#dream');
   if (dreamEl && dreamEl.parentElement !== workSec) {
     workSec.appendChild(dreamEl);
   }
 
-  const showcase = $('#work-showcase');
-  curatorObserver?.disconnect();
-  curatorObserver = null;
-
-  if (viewMode === 'a2-relay') {
-    showcase.innerHTML = renderRelayCurator();
-    setupRelayObserver();
-    if (dreamEl) dreamEl.hidden = category !== 'games';
-  } else {
-    showcase.innerHTML = renderContinuousCurator(viewMode === 'a1-curated');
-    const slot = $('#dream-slot');
-    if (dreamEl && slot) {
-      slot.appendChild(dreamEl);
-      dreamEl.hidden = false;
-    }
-    updateContinuousScrollSpy();
+  $('#work-showcase').innerHTML = renderContinuousCurator();
+  const slot = $('#dream-slot');
+  if (dreamEl && slot) {
+    slot.appendChild(dreamEl);
+    dreamEl.hidden = false;
   }
 
+  updateContinuousScrollSpy();
   scrollUpdateFn?.();
 }
 
@@ -622,17 +404,6 @@ function followCatalogHash() {
   const hash = location.hash;
   const next = catalogRoutes[hash];
   if (!next) return;
-  if (viewMode === 'a2-relay') {
-    if (next !== category) category = next;
-    renderCatalog();
-    const anchor = hash === '#dream' || hash === '#cold-chain' ? $(hash) : $('#work');
-    (anchor || $('#work')).scrollIntoView();
-    return;
-  }
-  if (hash === '#cold-chain' && viewMode === 'a1-curated') {
-    expandedChapters.add('ui');
-  }
-  renderCatalog();
   const target =
     hash === '#dream' || hash === '#cold-chain'
       ? $(hash)
@@ -819,14 +590,9 @@ function initPreloader() {
 // ==================== MEMORY MODAL ====================
 function getModalGroupForWork(work) {
   if (inDream) return DREAM_MEMORIES;
-  if (viewMode === 'a2-relay') {
-    const activeGroup = (catalogItems[category] || []).filter((item) => SELECTED_WORKS.includes(item));
-    if (activeGroup.includes(work)) return activeGroup;
-  } else {
-    for (const def of CATEGORY_DEFS) {
-      const grp = (continuousCatalogItems[def.id] || []).filter((item) => SELECTED_WORKS.includes(item));
-      if (grp.includes(work)) return grp;
-    }
+  for (const def of CATEGORY_DEFS) {
+    const grp = (catalogItems[def.id] || []).filter((item) => SELECTED_WORKS.includes(item));
+    if (grp.includes(work)) return grp;
   }
   return SELECTED_WORKS.filter((w) => w.category === work.category);
 }
@@ -1249,44 +1015,7 @@ function bindUIEvents() {
     });
   });
 
-  const handleFilterClick = (filter) => {
-    if (!filter || !catalogItems[filter]) return;
-    const workEl = $('#work');
-    const workTop = workEl.getBoundingClientRect().top;
-    category = filter;
-    const url = new URL(window.location.href);
-    url.hash = '#work-' + category;
-    history.replaceState(null, '', url.pathname + url.search + url.hash);
-    renderCatalog();
-    sound.playClick();
-    if (workTop < 0 || workTop > window.innerHeight * 0.5) {
-      workEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-
   $('#work').addEventListener('click', (e) => {
-    const modeBtn = e.target.closest('[data-mode]');
-    if (modeBtn) {
-      const next = modeBtn.dataset.mode;
-      if (VALID_MODES.includes(next) && next !== viewMode) {
-        viewMode = next;
-        saveMode(viewMode);
-        const url = new URL(window.location.href);
-        url.searchParams.set('mode', viewMode);
-        url.searchParams.delete('layout');
-        history.replaceState(null, '', url.pathname + url.search + url.hash);
-        sound.playClick();
-        renderCatalog();
-      }
-      return;
-    }
-
-    const filterBtn = e.target.closest('[data-filter]');
-    if (filterBtn) {
-      handleFilterClick(filterBtn.dataset.filter);
-      return;
-    }
-
     const chapterBtn = e.target.closest('[data-jump-chapter]');
     if (chapterBtn) {
       const target = document.getElementById(`chapter-${chapterBtn.dataset.jumpChapter}`);
@@ -1297,31 +1026,8 @@ function bindUIEvents() {
 
     const jumpBtn = e.target.closest('[data-jump-card]');
     if (jumpBtn) {
-      const cardId = jumpBtn.dataset.jumpCard;
-      const jumpCat = jumpBtn.dataset.jumpCat;
-      if (jumpCat && viewMode === 'a1-curated' && !document.getElementById(cardId)) {
-        expandedChapters.add(jumpCat);
-        renderCatalog();
-      }
-      const target = document.getElementById(cardId);
+      const target = document.getElementById(jumpBtn.dataset.jumpCard);
       if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      return;
-    }
-
-    const expandBtn = e.target.closest('[data-expand-cat]');
-    if (expandBtn) {
-      const catId = expandBtn.dataset.expandCat;
-      const wasExpanded = expandedChapters.has(catId);
-      if (wasExpanded) {
-        expandedChapters.delete(catId);
-      } else {
-        expandedChapters.add(catId);
-      }
-      sound.playClick();
-      renderCatalog();
-      if (wasExpanded) {
-        document.getElementById(`chapter-${catId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
       return;
     }
 
