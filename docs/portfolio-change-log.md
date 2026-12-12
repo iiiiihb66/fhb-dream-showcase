@@ -1,0 +1,95 @@
+# Personal portfolio · change log and handoff
+
+Last updated: 2026-12-12  
+Project: iiiiihb66/fhb-dream-showcase
+
+This document carries the portfolio decisions and current release state between AI tools. The change dates below come from the user's messages and the repository history. A brief summarizes the user's stated reason. It does not imply that an unconfirmed work-history or project claim was independently verified.
+
+## Current release state
+
+- Formal production site: https://fhb-dream-showcase.pages.dev/. It remains on the production commit 15d1c29 as of 2026-12-12.
+- Updated independent preview: https://codex-portfolio-cold-chain-a.fhb-dream-showcase.pages.dev/. This alias tracks the codex/portfolio-cold-chain-archive branch and currently serves commit 629a6de.
+- Immutable snapshot of that deployment: https://23cda4f4.fhb-dream-showcase.pages.dev/.
+- Repository: https://github.com/iiiiihb66/fhb-dream-showcase.
+- Current work branch: codex/portfolio-cold-chain-archive, tracking the matching GitHub branch.
+- Pre-change restore point for the latest gallery changes: tag preview-before-work-gallery-2026-12-12, commit 2e3014b.
+- Production restore point: tag production-before-cold-chain-archive-2026-12-10, commit 15d1c29.
+
+The production website and the new preview are separate deployments. A unique *.pages.dev deployment URL is an immutable snapshot. Share the stable alias when referring to the current preview.
+
+## User's portfolio direction
+
+The user wants a comprehensive portfolio for public presentation and freelance work. The projects can span several disciplines, so visitors should be able to find work by category. Job applications need more focused portfolio versions selected for the role, such as UI/UX, game, brand, product, or AI film. Those role-specific versions remain a plan. Do not imply they have been built.
+
+The user wants project work to lead the story. Awards provide supporting evidence, while actual work is what visitors may want to inspect. The game or dream experience should be optional. The site should open in Chinese by default while keeping the language switch.
+
+## Decision and change history
+
+### 2026-12-10 · Add award evidence and improve award presentation
+
+The user wanted the portfolio to show original award evidence and supporting links. The user was pleased to see personal photographs featured and suggested showing major awards visually. They said the Mango TV award could be listed without a special featured treatment. They provided the VACAT ceremony group photo for the award section and asked for photographed certificates to be straightened.
+
+- Added featured award photos, verified certificate images, and source links. Commits include 89d9b2d, b1c1613, and 927b875.
+- Added a public contact email alongside the Mango TV award evidence. Commit 0e49f51.
+- Kept the Mango TV award as a regular ledger row rather than a featured award block. Commits cde46ab and 0e49f51.
+- Corrected perspective on the featured certificate images. Commit 6b0c6f0.
+- Added and aligned the VACAT group ceremony and trophy photos. Commits 862a4e8 and 1bdf89a.
+- These changes were merged into main by 2026-12-10. Their detailed Git history remains in the repository.
+
+### 2026-12-10 · Add cold-chain design and event work to the preview
+
+The user asked to add the Kiro contest project, check their existing satellite project entry, add recent WaytoAGI presentation photos and links, and include cold-chain brand and component work. They wanted an independently reviewable updated address while keeping the old site available.
+
+- Added the cold-chain design entry to the independent preview branch. Commit 9158b6e.
+- Kept the formal site at the production version while work continued on codex/portfolio-cold-chain-archive.
+- Later the user provided a MasterGo backup containing field and interaction descriptions. Added that fourth cold-chain resource link in commit 746e90f.
+- User explained that the MasterGo file should help demonstrate product field and interaction specifications. The user said similar documentation may be useful in future projects, but for this task asked to add the link only.
+
+### 2026-12-11 · Correct MasterGo access guidance
+
+The user said their Figma and MasterGo links were set to allow anyone with the link to view. After correcting local network proxy mode, MasterGo opened for them. Removed an incorrect login warning from the portfolio. Commit e2cec72.
+
+### 2026-12-12 · Make direct browsing the default
+
+The user found that automatically entering the game interrupted browsing, especially on mobile. They asked that the game remain available only when visitors choose it and that Chinese be the default language.
+
+- Changed initial page entry to open the portfolio directly in Chinese. A saved explicit language choice remains available. Commit 8381cad.
+- Removed implicit game activation and retained explicit game controls.
+
+### 2026-12-12 · Group the projects and explain the dream game
+
+The user felt the dream scene was hard to understand, and the original long horizontal project gallery made it difficult to reach awards. They wanted the comprehensive portfolio to cover several kinds of work and imagined focused versions for individual job disciplines.
+
+- Replaced the long horizontal gallery with four filters: AI products and UX, design and code, games, and AI films. Added counts. Commit ae26d36.
+- Moved the dream flight into the games category and provided a stated collection goal and an ending state. The game is optional.
+- Restored the dream-themed home headline and reduced the prominence of the author's name. Commit 2e3014b.
+- Renamed the UI/UX category to “AI 产品与 UX 设计” and added HuanHui AI and the used-car workspace to it.
+- Renamed the cattle project “智慧牛只管理 · 3D 数据平台” and removed the company name from its public title. The current name is a presentation choice and can be revised by the user.
+
+### 2026-12-12 · Give projects more space and move cold chain into the work section
+
+The user observed that the award and event photos were large while the project covers felt too small. They said projects demonstrate ability and awards serve as supporting evidence. The user also questioned why cold chain appeared after awards, since it is a project.
+
+- Enlarged the project gallery. It uses two columns on desktop and one column on mobile. Category buttons and item counts appear above the covers. Commit 629a6de.
+- Moved the cold-chain detail and its four design/specification links into the “AI 产品与 UX 设计” section before awards.
+- Placed HuanHui AI and the used-car workspace first in that category so visitors can immediately see product examples.
+
+## Project map for the next AI
+
+- index.html contains the page structure, category controls, award section, cold-chain section, event photos, contact details, and game guide.
+- src/data/fhbPortfolio.js contains bilingual copy, project and award data, external URLs, and category assignments.
+- src/main.js renders the categories, handles language selection and navigation, and manages the optional dream game.
+- src/styles/main.css contains the gallery and responsive layout.
+- src/webgl/dreamWorld.js contains game movement, spawning, collection, and game-end behavior.
+- public/assets/ contains the portfolio's images.
+- dist/index.html is generated by npm run build and is included in the Pages deployment.
+
+## Continue safely
+
+1. Read this file and AGENTS.md, then inspect Git status, the latest preview branch, and its recent commits.
+2. Preserve any local work. Before editing, create a new dated Git tag at the current preview commit using the existing preview-before-<change>-YYYY-MM-DD convention.
+3. Edit on codex/portfolio-cold-chain-archive. Do not merge into main or replace the formal site unless the user asks.
+4. For a website edit, run npm run build, inspect git diff --check, and review the affected mobile and desktop states before publishing.
+5. Record the user's reason and the implementation in this file in the same commit. Push the preview branch and backup tag. Deploy the branch to Cloudflare Pages only when the user has asked to publish the work. Report the stable alias, and distinguish it from the immutable deployment URL.
+
+This is an independent preview workflow. It does not establish that the planned role-specific portfolios exist.
