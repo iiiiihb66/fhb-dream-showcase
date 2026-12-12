@@ -7,16 +7,15 @@ This document carries the portfolio decisions and current release state between 
 
 ## Current release state
 
-- Formal production site: https://fhb-dream-showcase.pages.dev/. It remains on the production commit 15d1c29 as of 2026-12-12.
-- Previous Codex preview: https://codex-portfolio-cold-chain-a.fhb-dream-showcase.pages.dev/. This alias tracks the codex/portfolio-cold-chain-archive branch and remains on commit 629a6de (docs 53e6880).
-- New v2 continuous-curator preview: https://v2.fhb-dream-showcase.pages.dev/. This shorter alias tracks the `v2` branch and serves commit `ba798ed`.
-- Immutable snapshot of the v2 deployment: https://d1a3898a.fhb-dream-showcase.pages.dev/.
-- Immutable snapshot of the Codex preview deployment: https://23cda4f4.fhb-dream-showcase.pages.dev/.
+- Formal production site: https://fhb-dream-showcase.pages.dev/. Now promoted from `v2` (continuous full-open curator flow, code commit `ba798ed`) as of 2026-12-12.
+- Immutable snapshot of the latest production deployment: https://dc4c959c.fhb-dream-showcase.pages.dev/.
+- `v2` preview alias: https://v2.fhb-dream-showcase.pages.dev/ (immutable snapshot `https://d1a3898a.fhb-dream-showcase.pages.dev/`, commit `ba798ed` / docs `7780168`).
+- Previous Codex preview: https://codex-portfolio-cold-chain-a.fhb-dream-showcase.pages.dev/ (tracks `codex/portfolio-cold-chain-archive`, commit `629a6de` / docs `53e6880`, immutable snapshot `https://23cda4f4.fhb-dream-showcase.pages.dev/`).
 - Repository: https://github.com/iiiiihb66/fhb-dream-showcase.
-- Current work branch: `v2`, branched from `codex/portfolio-cold-chain-archive` (`53e6880`), tracking `origin/v2`.
-- Pre-v2 restore point: tag `preview-before-layout-v2-2026-12-12`, commit `53e6880`.
-- Pre-change restore point for the earlier gallery changes: tag preview-before-work-gallery-2026-12-12, commit 2e3014b.
-- Production restore point: tag production-before-cold-chain-archive-2026-12-10, commit 15d1c29.
+- Production branch: `main`, tracking `origin/main`.
+- Latest production restore point: tag `production-before-v2-curator-2026-12-12`, commit `15d1c29`.
+- Pre-v2 preview restore point: tag `preview-before-layout-v2-2026-12-12`, commit `53e6880`.
+- Earlier restore points: tag `preview-before-work-gallery-2026-12-12` (`2e3014b`), tag `production-before-cold-chain-archive-2026-12-10` (`15d1c29`).
 
 The production website and the new preview are separate deployments. A unique *.pages.dev deployment URL is an immutable snapshot. Share the stable alias when referring to the current preview.
 
@@ -103,7 +102,15 @@ After comparing the three layouts, the user preferred Scheme A (`curator`) but n
 The user selected the continuous full-open layout (`A1 · 连续流全展开`) because showing all four categories expanded consecutively highlights the breadth and volume of their work without requiring visitors to notice or click sidebar tabs.
 
 - Removed the temporary comparison bar, unused `a1-curated` folding logic, and `a2-relay` code so branch `v2` ships only the clean continuous full-open curator showcase (18 deduplicated works across 4 chapters, Cold Chain 4-link wide card, `#dream` inside `#chapter-games`, 3-column AI film grid, and live left-rail/mobile-bar scroll-spy). Commit `ba798ed`, backup tag `preview-before-layout-v2-2026-12-12`.
-- Publication status: Deployed to Cloudflare Pages on branch `v2`. Stable alias `https://v2.fhb-dream-showcase.pages.dev/` (immutable snapshot `https://d1a3898a.fhb-dream-showcase.pages.dev/`). Formal production (`https://fhb-dream-showcase.pages.dev/`) and `codex/portfolio-cold-chain-archive` preview (`https://codex-portfolio-cold-chain-a.fhb-dream-showcase.pages.dev/`) remain unchanged.
+- Publication status: Deployed to Cloudflare Pages on branch `v2`. Stable alias `https://v2.fhb-dream-showcase.pages.dev/` (immutable snapshot `https://d1a3898a.fhb-dream-showcase.pages.dev/`).
+
+### 2026-12-12 · Promote v2 continuous full-open layout to main production
+
+After reviewing `v2` online, the user approved the version and asked to switch the formal production site to it.
+
+- Tagged prior production (`15d1c29`) as `production-before-v2-curator-2026-12-12`, fast-forward merged `v2` into `main`, and deployed `dist` to Cloudflare Pages `--branch main`.
+- Kept `v2` and `codex/portfolio-cold-chain-archive` branches and their preview aliases intact.
+- Publication status: Live on formal production `https://fhb-dream-showcase.pages.dev/` (immutable snapshot `https://dc4c959c.fhb-dream-showcase.pages.dev/`).
 
 ## Project map for the next AI
 
@@ -119,7 +126,7 @@ The user selected the continuous full-open layout (`A1 · 连续流全展开`) b
 
 1. Read this file and AGENTS.md, then inspect Git status, the latest preview branch, and its recent commits.
 2. Preserve any local work. Before editing, create a new dated Git tag at the current preview commit using the existing preview-before-<change>-YYYY-MM-DD convention.
-3. Edit on codex/portfolio-cold-chain-archive. Do not merge into main or replace the formal site unless the user asks.
+3. Branch off `main` with a short preview branch (e.g. `v3`) for experimental edits; do not merge into `main` or deploy `--branch main` unless the user asks.
 4. For a website edit, run npm run build, inspect git diff --check, and review the affected mobile and desktop states before publishing.
 5. Record the user's reason and the implementation in this file in the same commit. Push the preview branch and backup tag. Deploy the branch to Cloudflare Pages only when the user has asked to publish the work. Report the stable alias, and distinguish it from the immutable deployment URL.
 
