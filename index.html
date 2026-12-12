@@ -106,6 +106,7 @@
           </span>
         </h1>
         <p class="hero-zh" data-reveal style="--d: .18">醒时造器，梦里造境 · FHB 交互、智能体与三维实验档案</p>
+        <a class="hero-work-link" href="#work" data-copy="browseWork">浏览作品 ↓</a>
       </div>
 
       <!-- Bottom Editorial Bar -->
@@ -119,7 +120,6 @@
           <span>Interaction · AI Cinema · UI/UX</span>
         </div>
         <div class="hm-actions">
-          <a class="work-open-btn" href="#work" data-copy="browseWork">浏览作品 ↓</a>
           <a class="hero-ext aw-u" href="#awards" data-copy="awardsLink">获奖</a>
           <a class="hero-ext aw-u" href="#events" data-copy="eventJump">WaytoAGI talk ↓</a>
           <a class="hero-ext aw-u" href="https://github.com/iiiiihb66" target="_blank" rel="noopener" data-cursor="GitHub">GitHub ↗</a>
@@ -129,16 +129,26 @@
 
     <section id="work" class="catalog" aria-labelledby="catalog-title">
       <div class="catalog-head">
-        <h2 id="catalog-title" data-copy="catalogTitle">作品目录</h2>
+        <h2 id="catalog-title" data-copy="catalogTitle">作品展示</h2>
         <a class="aw-u" href="#awards" data-copy="seeAwards">查看获奖记录 ↓</a>
       </div>
       <div class="catalog-filters" role="group" aria-labelledby="catalog-title">
-        <button type="button" data-filter="ui" aria-controls="works-track" data-copy="uiDesign">AI 产品与 UX 设计</button>
-        <button type="button" data-filter="code" aria-controls="works-track" data-copy="builtWork">设计与代码</button>
-        <button type="button" data-filter="games" aria-controls="works-track" data-copy="gameWork">游戏</button>
-        <button type="button" data-filter="films" aria-controls="works-track" data-copy="filmWork">AI 影像</button>
+        <button type="button" data-filter="ui" aria-controls="works-track"><span data-copy="uiDesign">AI 产品与 UX 设计</span><span class="catalog-filter-count"></span></button>
+        <button type="button" data-filter="code" aria-controls="works-track"><span data-copy="builtWork">设计与代码</span><span class="catalog-filter-count"></span></button>
+        <button type="button" data-filter="games" aria-controls="works-track"><span data-copy="gameWork">游戏</span><span class="catalog-filter-count"></span></button>
+        <button type="button" data-filter="films" aria-controls="works-track"><span data-copy="filmWork">AI 影像</span><span class="catalog-filter-count"></span></button>
       </div>
       <div id="works-track" class="catalog-grid"></div>
+      <section id="cold-chain" class="catalog-case" aria-labelledby="cold-chain-title">
+        <h3 id="cold-chain-title" data-copy="coldChainTitle">Shi'anda · Cold Chain Design</h3>
+        <p class="event-summary" data-copy="coldChainSummary">I designed the Shi'anda brand identity in Figma and built UI component libraries for the cold-chain service across desktop and mobile.</p>
+        <div class="event-links">
+          <a class="work-open-btn" href="https://www.figma.com/design/ikqtIedJM77vFQC2pwlE5V/%E9%A3%9F%E5%AE%89%E8%BE%BE%E5%93%81%E7%89%8C%E8%AE%BE%E8%AE%A1?node-id=0-1&amp;t=ZdLmkfeH73UKK7FB-1" target="_blank" rel="noopener" data-copy="coldChainBrand">Brand identity · Figma ↗</a>
+          <a class="work-open-btn" href="https://mastergo.com/goto/YjbJWUsX?page_id=2:20998&amp;file=78947033113529" target="_blank" rel="noopener" data-copy="coldChainDesktop">Desktop components · MasterGo ↗</a>
+          <a class="work-open-btn" href="https://mastergo.com/goto/YjbNzisD?page_id=118:16776&amp;file=70670465465806" target="_blank" rel="noopener" data-copy="coldChainMobile">Mobile components · MasterGo ↗</a>
+          <a class="work-open-btn" href="https://mastergo.com/goto/Ym1sSgmE?page_id=3:59647&amp;file=83000870368127" target="_blank" rel="noopener" data-copy="coldChainSpecs">Field and interaction specifications · MasterGo ↗</a>
+        </div>
+      </section>
       <div id="dream" class="flight-entry" hidden>
         <div><h3 data-copy="flightTitle">梦境飞行</h3><p data-copy="flightInfo"></p></div>
         <button id="enter-dream-cta" class="work-open-btn" type="button" data-copy="playFlight">开始试玩 →</button>
@@ -209,17 +219,6 @@
 
       <div id="awards-ledger" class="awards-ledger"></div>
 
-    </section>
-
-    <section id="cold-chain" class="sec-events" aria-labelledby="cold-chain-title">
-      <h2 id="cold-chain-title" class="archive-feature-title" data-copy="coldChainTitle">Shi'anda · Cold Chain Design</h2>
-      <p class="event-summary" data-copy="coldChainSummary">I designed the Shi'anda brand identity in Figma and built UI component libraries for the cold-chain service across desktop and mobile.</p>
-      <div class="event-links">
-        <a class="work-open-btn" href="https://www.figma.com/design/ikqtIedJM77vFQC2pwlE5V/%E9%A3%9F%E5%AE%89%E8%BE%BE%E5%93%81%E7%89%8C%E8%AE%BE%E8%AE%A1?node-id=0-1&amp;t=ZdLmkfeH73UKK7FB-1" target="_blank" rel="noopener" data-copy="coldChainBrand">Brand identity · Figma ↗</a>
-        <a class="work-open-btn" href="https://mastergo.com/goto/YjbJWUsX?page_id=2:20998&amp;file=78947033113529" target="_blank" rel="noopener" data-copy="coldChainDesktop">Desktop components · MasterGo ↗</a>
-        <a class="work-open-btn" href="https://mastergo.com/goto/YjbNzisD?page_id=118:16776&amp;file=70670465465806" target="_blank" rel="noopener" data-copy="coldChainMobile">Mobile components · MasterGo ↗</a>
-        <a class="work-open-btn" href="https://mastergo.com/goto/Ym1sSgmE?page_id=3:59647&amp;file=83000870368127" target="_blank" rel="noopener" data-copy="coldChainSpecs">Field and interaction specifications · MasterGo ↗</a>
-      </div>
     </section>
 
     <section id="events" class="sec-events" aria-labelledby="event-title">

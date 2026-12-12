@@ -217,11 +217,10 @@ h1, h2, h3, p, dl, dd, figure, ul, ol { margin: 0; }
   inset: 0;
   width: 100vw;
   height: 100vh;
-  z-index: 5;
+  z-index: 1;
   pointer-events: none;
   transition: opacity 0.6s var(--ease);
 }
-body.past-hero .shard-canvas { z-index: 1; }
 body.in-dream .shard-canvas { opacity: 0; }
 body.in-dream .custom-cursor { opacity: 0 !important; visibility: hidden !important; }
 
@@ -448,8 +447,8 @@ body.is-night .nav-sound {
 /* ==================== 00 HERO ==================== */
 .hero {
   position: relative;
-  min-height: 100vh;
-  min-height: 100svh;
+  min-height: 70vh;
+  min-height: 70svh;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -2019,10 +2018,21 @@ body.is-night .work-dream-tag.is-reclaimed { color: var(--emerald); }
   .dh-bottom-right { display: none; }
 }
 
-/* Project directory */
+/* Project gallery */
+.hero-work-link {
+  align-self: flex-start;
+  margin-block: 18px 24px;
+  font-size: 14px;
+  padding: 12px 16px;
+  background: var(--fg);
+  color: var(--bg);
+  font-weight: 600;
+}
+.hero-work-link:hover { background: #5434c9; color: #fff; }
+
 .catalog {
   position: relative;
-  padding: clamp(40px, 6vw, 88px) var(--m);
+  padding: clamp(30px, 4vw, 60px) var(--m) clamp(48px, 7vw, 104px);
   background: var(--bg);
 }
 #work, #dream, #about, #cold-chain, #events { scroll-margin-top: var(--top); }
@@ -2033,33 +2043,54 @@ body.is-night .work-dream-tag.is-reclaimed { color: var(--emerald); }
   gap: 12px 24px;
 }
 .catalog-head, .flight-entry { justify-content: space-between; }
-.catalog-head h2 { font-size: clamp(32px, 5vw, 68px); font-weight: 500; letter-spacing: -.04em; }
+.catalog-head h2 { font-size: clamp(36px, 5vw, 68px); font-weight: 500; letter-spacing: -.04em; }
 .catalog-head a, .flight-entry p { font-size: 14px; }
 .catalog-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 24px 0;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 20px 0 clamp(24px, 3vw, 42px);
 }
 .catalog-filters button {
-  padding: 9px 16px;
-  font-size: 14px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
   border: 1px solid var(--line);
-  border-radius: 24px;
+  border-radius: 6px;
+  padding: 16px clamp(12px, 1.5vw, 22px);
+  font-size: clamp(15px, 1.6vw, 22px);
+  font-weight: 550;
+  text-align: left;
 }
+.catalog-filters button:hover { border-color: var(--violet); }
 .catalog-filters button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.catalog-filter-count { font-family: var(--font-mono); font-size: 13px; }
 .catalog-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
-  gap: 32px var(--g);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(36px, 4vw, 64px) var(--g);
 }
-.catalog-card h3 { font-size: clamp(16px, 1.4vw, 22px); font-weight: 550; margin: 12px 0 7px; }
+.catalog-card { min-width: 0; }
+.catalog-card > a { display: block; }
+.catalog-card .extra-thumb { border-radius: 8px; }
+.catalog-card h3 { font-size: clamp(20px, 2vw, 30px); font-weight: 550; margin: 14px 0 8px; }
 .catalog-card h3 span { font-size: .75em; }
-.catalog-card p { color: var(--fg-dim); font-size: 14px; line-height: 1.6; }
-.catalog-card a:hover h3, a.catalog-card:hover h3 { text-decoration: underline; }
+.catalog-card p { font-size: 14px; line-height: 1.6; }
+.catalog-card a:hover h3 { text-decoration: underline; text-underline-offset: .18em; }
 .catalog-actions { gap: 6px 16px; }
+.catalog-actions .work-open-btn { padding-block: 8px; }
+.catalog-case {
+  margin-top: clamp(36px, 5vw, 72px);
+  padding-block: 24px 6px;
+  border-top: 1px solid var(--line);
+}
+.catalog-case h3 { font-weight: 550; font-size: clamp(22px, 2.8vw, 38px); margin-bottom: 8px; }
+.catalog-case .event-links { margin-top: 18px; }
+.catalog button:focus-visible, .catalog a:focus-visible, .hero-work-link:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 4px;
+}
 .flight-entry { margin-top: 28px; padding: 20px 0; border-block: 1px solid var(--line); }
 .flight-entry p { margin-top: 4px; }
 .flight-entry[hidden], #dream-unavailable:empty, .mm-nav-btn[hidden] { display: none; }
@@ -2072,10 +2103,10 @@ body.is-night .work-dream-tag.is-reclaimed { color: var(--emerald); }
   .nav-brand, .nav-links, .nav-right { white-space: nowrap; }
   .nav-right { gap: 8px; }
   .hero-meta { display: flex; align-items: start; flex-direction: column; gap: 14px; }
-  .catalog-filters button { padding: 9px 12px; }
-  .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
-  .catalog-card p, .catalog-actions .work-open-btn { font-size: 12px; }
-  .catalog-actions { align-items: start; flex-direction: column; }
+  .hero-zh { max-width: 19em; }
+  .catalog-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .catalog-filters button { padding: 12px 10px; }
+  .catalog-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
   .dh-top-center { top: 70px; width: calc(100% - 24px); }

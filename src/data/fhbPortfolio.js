@@ -287,7 +287,7 @@ export const I18N = {
     flyAgain: '再飞一次 →',
     flightGoal: '收集三张封面',
     flightGoalInfo: '穿过发光的封面，避开红色陨石。想了解途中遇到的项目，可以点上方的项目名。',
-    catalogTitle: "作品目录",
+    catalogTitle: "作品展示",
     awardsLink: "获奖",
     seeAwards: "查看获奖记录 ↓",
     browseWork: "浏览作品 ↓",

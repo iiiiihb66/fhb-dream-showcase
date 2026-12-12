@@ -106,46 +106,61 @@ function renderContent() {
 // The hash keeps each category shareable and preserves older archive links.
 const catalogRoutes = {
   '#work-ui': 'ui', '#work-code': 'code', '#work-games': 'games', '#work-films': 'films',
-  '#ai-films': 'films', '#dream': 'games', '#dream-mode': 'games',
+  '#ai-films': 'films', '#cold-chain': 'ui', '#dream': 'games', '#dream-mode': 'games',
 };
 let category = catalogRoutes[location.hash] || 'ui';
 
+const catalogItems = {
+  ui: [
+    SELECTED_WORKS.find((work) => work.id === 'huanhui-ai'),
+    SELECTED_WORKS.find((work) => work.id === 'used-car-a2a'),
+    ...EXTRA_ARCHIVE.designs,
+    ...SELECTED_WORKS.filter((work) => work.category === 'ui'),
+  ],
+  code: SELECTED_WORKS.filter((work) => work.category === 'code'),
+  games: SELECTED_WORKS.filter((work) => work.category === 'games'),
+  films: EXTRA_ARCHIVE.films,
+};
+
 function renderCatalog() {
   $$('[data-filter]').forEach((button) => {
-    button.setAttribute('aria-pressed', String(button.dataset.filter === category));
+    const filter = button.dataset.filter;
+    button.setAttribute('aria-pressed', String(filter === category));
+    $('.catalog-filter-count', button).textContent = catalogItems[filter].length;
   });
-  const archive = category === 'ui' ? EXTRA_ARCHIVE.designs : category === 'films' ? EXTRA_ARCHIVE.films : [];
-  const cards = archive.map((item) => {
-    const title = item.titleKey ? t(item.titleKey) : item.title;
-    const external = !item.url.startsWith('#');
-    return `<a class="catalog-card" href="${item.url}"${external ? ' target="_blank" rel="noopener"' : ''}>
+
+  $('#works-track').innerHTML = catalogItems[category].map((item) => {
+    const index = SELECTED_WORKS.indexOf(item);
+    const title = item.titleKey ? t(item.titleKey) : lang === 'zh' && item.titleZh ? item.titleZh : item.title;
+    const url = item.liveUrl || item.url;
+    const external = !url.startsWith('#');
+    const coverLink = `<a href="${url}"${external ? ' target="_blank" rel="noopener"' : ''}>
       <div class="extra-thumb"><img src="${item.cover}" alt="" loading="lazy"></div>
-      <h3>${title} <span aria-hidden="true">${external ? '↗' : '↓'}</span></h3>
-      <p>${item.metaKey ? t(item.metaKey) : item.meta}</p></a>`;
-  });
-  SELECTED_WORKS.forEach((work, index) => {
-    if (work.category !== category && !(category === 'ui' && ['huanhui-ai', 'used-car-a2a'].includes(work.id))) return;
-    const title = lang === 'zh' ? work.titleZh : work.title;
-    cards.push(`<article class="catalog-card">
-      <a href="${work.liveUrl}" target="_blank" rel="noopener">
-        <div class="extra-thumb"><img src="${work.cover}" alt="" loading="lazy"></div>
-        <h3>${title} <span aria-hidden="true">↗</span></h3>
-      </a>
+      <h3>${title} <span aria-hidden="true">${external ? '↗' : '↓'}</span></h3></a>`;
+    if (index === -1) {
+      return `<article class="catalog-card">${coverLink}
+        <p>${item.metaKey ? t(item.metaKey) : item.meta}</p></article>`;
+    }
+    return `<article class="catalog-card">${coverLink}
       <div class="catalog-actions">
-        <a class="work-open-btn" href="${work.liveUrl}" target="_blank" rel="noopener">${t(work.liveLabelKey || 'liveSite')}</a>
+        <a class="work-open-btn" href="${url}" target="_blank" rel="noopener">${t(item.liveLabelKey || 'liveSite')}</a>
         <button class="work-open-btn" type="button" data-open-work="${index}">${t('detailsLink')}</button>
-      </div></article>`);
-  });
-  $('#works-track').innerHTML = cards.join('');
+      </div></article>`;
+  }).join('');
+
+  $('#cold-chain').hidden = category !== 'ui';
   $('#dream').hidden = category !== 'games';
 }
 
 function followCatalogHash() {
-  const next = catalogRoutes[location.hash];
+  const hash = location.hash;
+  const next = catalogRoutes[hash];
   if (!next) return;
-  category = next;
-  renderCatalog();
-  const anchor = location.hash === '#dream' ? '#dream' : '#work';
+  if (next !== category) {
+    category = next;
+    renderCatalog();
+  }
+  const anchor = hash === '#dream' || hash === '#cold-chain' ? hash : '#work';
   $(anchor).scrollIntoView();
 }
 
