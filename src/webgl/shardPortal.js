@@ -1,461 +1,255 @@
 import * as THREE from 'three';
 
-const SHARD_VERT = /* glsl */ `
-  uniform float uTime;
-  uniform float uCharge;
-  varying vec3 vNormalW;
-  varying vec3 vPosW;
-  varying vec3 vLocal;
-  varying vec2 vUv;
+const TAU = Math.PI * 2;
 
+// A single strip with a rounded, asymmetric cross section. Its narrow edges
+// twist through the three crossings without a seam in either direction.
+function makeRibbon() {
+  const steps = 384;
+  const sides = 72;
+  const points = [];
+  const profile = [];
+  const triangles = [];
+
+  function path(t) {
+    return new THREE.Vector3(
+      Math.sin(t) + 2 * Math.sin(2 * t),
+      Math.cos(t) - 2 * Math.cos(2 * t),
+      -1.04 * Math.sin(3 * t)
+    );
+  }
+
+  const axis = new THREE.Vector3(0, 0, 1);
+  const vertex = new THREE.Vector3();
+  for (let i = 0; i < steps; i++) {
+    const t = TAU * i / steps;
+    const center = path(t);
+    const tangent = path(t + 0.001).sub(path(t - 0.001)).normalize();
+    const twist = 2 * t + 0.38 * Math.sin(3 * t + 1.15) + 0.45;
+    const across = tangent.clone().cross(axis).normalize().applyAxisAngle(tangent, twist);
+    const rise = tangent.clone().cross(across);
+    const width = 0.67 + 0.09 * Math.sin(3 * t + 0.6);
+    const thickness = 0.39 + 0.06 * Math.sin(2 * t);
+    for (let j = 0; j < sides; j++) {
+      const a = TAU * j / sides;
+      const x = Math.cos(a);
+      const y = Math.sin(a);
+      const radius = Math.pow(Math.pow(Math.abs(x), 3.1) + Math.pow(Math.abs(y), 3.1), -1 / 3.1);
+      vertex.copy(center).addScaledVector(across, x * width * radius)
+        .addScaledVector(rise, y * thickness * radius);
+      points.push(vertex.x, vertex.y, vertex.z);
+      profile.push(x, y, Math.cos(3 * t + 0.9));
+      const next = (j + 1) % sides;
+      const row = i * sides;
+      const nextRow = ((i + 1) % steps) * sides;
+      triangles.push(row + j, row + next, nextRow + j, nextRow + j, row + next, nextRow + next);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  geometry.setAttribute('profile', new THREE.Float32BufferAttribute(profile, 3));
+  geometry.setIndex(triangles);
+  geometry.computeVertexNormals();
+
+  // Other parts of the knot block the soft boxes at each crossing. Bake
+  // this diffuse visibility once, independent of the viewing angle.
+  const samples = Array.from({ length: 48 }, (_, i) => path(TAU * i / 48));
+  const normals = geometry.getAttribute('normal');
+  const positions = geometry.getAttribute('position');
+  const occlusion = new Float32Array(positions.count);
+  const normal = new THREE.Vector3();
+  const ray = new THREE.Vector3();
+  for (let i = 0; i < positions.count; i++) {
+    vertex.fromBufferAttribute(positions, i);
+    normal.fromBufferAttribute(normals, i);
+    let covered = 0;
+    for (const sample of samples) {
+      ray.subVectors(sample, vertex);
+      const facing = normal.dot(ray);
+      if (facing <= 0) continue;
+      const d2 = ray.lengthSq();
+      covered += facing / (d2 * Math.sqrt(d2) + 0.01);
+    }
+    occlusion[i] = Math.max(0.22, Math.exp(-covered * 0.26));
+  }
+  geometry.setAttribute('visibility', new THREE.BufferAttribute(occlusion, 1));
+  return geometry;
+}
+
+const vertexShader = /* glsl */ `
+  attribute vec3 profile;
+  attribute float visibility;
+  varying vec3 vView;
+  varying vec3 vNormal;
+  varying vec3 vProfile;
+  varying float vVisibility;
   void main() {
-    vUv = uv;
-    vLocal = position;
-    vec3 pos = position;
-
-    // Subtle organic crystal breathing + charge vibration
-    float breath = sin(uTime * 1.4 + pos.y * 2.2) * 0.018;
-    float tremor = sin(uTime * 34.0 + pos.x * 9.0) * 0.012 * uCharge * uCharge;
-    pos += normal * (breath + tremor);
-
-    vec4 worldPos = modelMatrix * vec4(pos, 1.0);
-    vPosW = worldPos.xyz;
-    vNormalW = normalize(mat3(modelMatrix) * normal);
-    gl_Position = projectionMatrix * viewMatrix * worldPos;
+    vec4 vertex = modelViewMatrix * vec4(position, 1.);
+    vView = vertex.xyz;
+    vNormal = normalMatrix * normal;
+    vProfile = profile;
+    vVisibility = visibility;
+    gl_Position = projectionMatrix * vertex;
   }
 `;
 
-const SHARD_FRAG = /* glsl */ `
-  uniform float uTime;
-  uniform float uCharge;
-  uniform float uNight;
-  uniform float uHover;
-  uniform vec2 uPointer;
+const fragmentShader = /* glsl */ `
+  varying vec3 vView;
+  varying vec3 vNormal;
+  varying vec3 vProfile;
+  varying float vVisibility;
+  uniform float lightAngle;
 
-  varying vec3 vNormalW;
-  varying vec3 vPosW;
-  varying vec3 vLocal;
-  varying vec2 vUv;
-
-  float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+  float softStrip(float value, float center, float width, float feather) {
+    return 1. - smoothstep(width, width + feather, abs(value - center));
   }
 
-  float noise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    float a = hash(i);
-    float b = hash(i + vec2(1.0, 0.0));
-    float c = hash(i + vec2(0.0, 1.0));
-    float d = hash(i + vec2(1.0, 1.0));
-    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-  }
-
-  float fbm(vec2 p) {
-    float v = 0.0;
-    float a = 0.52;
-    mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
-    for (int i = 0; i < 4; i++) {
-      v += a * noise(p);
-      p = rot * p * 2.05 + vec2(0.17, -0.23);
-      a *= 0.5;
-    }
-    return v;
-  }
-
-  // Render the living Dream World visible INSIDE the crystal portal window
-  vec3 dreamPortalColor(vec2 uv, float t) {
-    vec2 p = uv * 2.4 + uPointer * 0.45;
-    float n1 = fbm(p + vec2(t * 0.14, -t * 0.09));
-    float n2 = fbm(p * 1.65 - vec2(t * 0.11, t * 0.16) + n1 * 1.4);
-
-    vec3 deepIndigo = vec3(0.035, 0.04, 0.14);
-    vec3 royalViolet = vec3(0.42, 0.28, 0.91);
-    vec3 cyanAura = vec3(0.49, 0.97, 1.0);
-    vec3 rosePlasma = vec3(1.0, 0.48, 0.84);
-    vec3 warmGold = vec3(1.0, 0.82, 0.46);
-
-    vec3 col = mix(deepIndigo, royalViolet, smoothstep(0.24, 0.78, n1));
-    col = mix(col, cyanAura, smoothstep(0.56, 0.88, n2) * 0.72);
-    col = mix(col, rosePlasma, smoothstep(0.62, 0.94, n1 * n2 * 1.65) * 0.65);
-
-    // Swirling aurora ribbon inside the prism
-    float ribbon = exp(-abs(uv.y * 2.2 + sin(uv.x * 3.8 + t * 0.9) * 0.42) * 5.2);
-    col += mix(cyanAura, warmGold, 0.35 + 0.35 * sin(t + uv.x * 2.0)) * ribbon * (0.45 + uCharge * 0.65);
-
-    // Tiny glittering stars inside the portal
-    vec2 starGrid = floor((uv + vec2(t * 0.02, -t * 0.015)) * 18.0);
-    vec2 starCell = fract((uv + vec2(t * 0.02, -t * 0.015)) * 18.0) - 0.5;
-    float starRnd = hash(starGrid);
-    if (starRnd > 0.82) {
-      float twinkle = 0.55 + 0.45 * sin(t * 4.5 + starRnd * 50.0);
-      float d = length(starCell);
-      float star = smoothstep(0.18, 0.0, d) * twinkle;
-      col += vec3(0.95, 0.96, 1.0) * star * 1.5;
-    }
-
-    return col;
+  // A panoramic studio with bright overhead silks, black flags and a
+  // saturated blue floor. The surface is shaded directly in display RGB.
+  vec3 studio(vec3 r) {
+    float vertical = r.y + r.x * 0.18 + 0.12 * r.z;
+    vec3 ink = vec3(0.020, 0.021, 0.068);
+    vec3 blue = vec3(0.137, 0.068, 0.76);
+    vec3 indigo = mix(ink, blue, smoothstep(-0.65, 0.31, r.x - 0.58 * r.z));
+    vec3 sky = mix(vec3(0.46, 0.49, 0.66), vec3(1.0, 0.998, 0.987),
+                   smoothstep(-0.17, 0.87, vertical));
+    vec3 color = mix(indigo, sky, smoothstep(-0.01, 0.32, vertical));
+    color = mix(color, vec3(0.90, 0.89, 0.99),
+                smoothstep(0.38, 0.93, -vertical));
+    color = mix(color, ink * 0.78, softStrip(vertical, -0.165, 0.035, 0.105));
+    color = mix(color, vec3(0.045, 0.034, 0.144),
+                softStrip(r.x + 0.32 * r.z, -0.52, 0.13, 0.055) * smoothstep(-0.25, 0.3, r.y));
+    color = mix(color, vec3(0.42, 0.26, 1.0),
+                softStrip(r.y - 0.34 * r.x, -0.52, 0.075, 0.26) * smoothstep(-0.82, 0.44, r.z));
+    color += vec3(0.84, 0.88, 1.0) * softStrip(vertical, 0.39, 0.064, 0.028);
+    color += vec3(0.78, 0.89, 1.0) * softStrip(vertical, -0.29, 0.009, 0.021);
+    color += vec3(0.93, 0.96, 1.0) * softStrip(r.z - 0.42 * r.y, -0.56, 0.042, 0.04);
+    color += vec3(0.50, 0.74, 1.0) * softStrip(r.x + 0.16 * r.y, 0.83, 0.022, 0.055);
+    return color;
   }
 
   void main() {
-    vec3 N = normalize(vNormalW);
-    vec3 V = normalize(cameraPosition - vPosW);
-
-    // Sharp faceted normals using screen-space derivatives for genuine cut-crystal facets
-    vec3 dpdx = dFdx(vPosW);
-    vec3 dpdy = dFdy(vPosW);
-    vec3 flatN = normalize(cross(dpdx, dpdy));
-    N = normalize(mix(N, flatN, 0.72));
-
-    float ndv = clamp(dot(N, V), 0.0, 1.0);
-    float fresnel = pow(1.0 - ndv, 2.7);
-
-    // Chromatic dispersion refracted UVs peering into the dream world
-    vec3 refrR = refract(-V, N, 0.68);
-    vec3 refrG = refract(-V, N, 0.73);
-    vec3 refrB = refract(-V, N, 0.79);
-
-    vec2 uvR = refrR.xy * 0.9 + vLocal.xy * 0.38;
-    vec2 uvG = refrG.xy * 0.9 + vLocal.xy * 0.38;
-    vec2 uvB = refrB.xy * 0.9 + vLocal.xy * 0.38;
-
-    float t = uTime * (1.0 + uCharge * 1.6);
-    vec3 colR = dreamPortalColor(uvR, t);
-    vec3 colG = dreamPortalColor(uvG, t);
-    vec3 colB = dreamPortalColor(uvB, t);
-
-    vec3 interior = vec3(colR.r, colG.g, colB.b);
-
-    // Specular facet highlights
-    vec3 L1 = normalize(vec3(2.4, 3.2, 4.0));
-    vec3 L2 = normalize(vec3(-3.0, -1.6, 2.4));
-    vec3 H1 = normalize(L1 + V);
-    vec3 H2 = normalize(L2 + V);
-    float spec1 = pow(max(dot(N, H1), 0.0), 46.0);
-    float spec2 = pow(max(dot(N, H2), 0.0), 22.0);
-
-    // Iridescent glass rim
-    vec3 irid = mix(vec3(0.49, 0.97, 1.0), vec3(1.0, 0.52, 0.86), 0.5 + 0.5 * sin(ndv * 9.0 + uTime * 1.4));
-    vec3 rimCol = mix(vec3(0.75, 0.62, 1.0), irid, 0.65 + uHover * 0.25);
-
-    vec3 col = interior * (0.94 + uCharge * 0.55);
-    col += rimCol * fresnel * (0.82 + uHover * 0.35 + uCharge * 0.75);
-    col += vec3(1.0, 0.98, 1.0) * spec1 * 0.92;
-    col += vec3(0.55, 0.92, 1.0) * spec2 * 0.45;
-
-    // Slight paper-mode contrast rim so crystal feels razor-crisp on #ECEAE4 alabaster
-    float edgeDark = smoothstep(0.08, 0.36, ndv);
-    col = mix(col * (0.78 + 0.22 * uNight), col, edgeDark);
-
-    // Charge bloom
-    col += mix(vec3(0.42, 0.28, 0.95), vec3(0.49, 0.97, 1.0), uCharge) * (uCharge * uCharge * 0.55);
-
-    float alpha = clamp(0.88 + fresnel * 0.12, 0.0, 1.0);
-    gl_FragColor = vec4(col, alpha);
+    vec3 n = normalize(vNormal);
+    vec3 eye = normalize(vec3(-vView.xy * 0.032, 1.0));
+    vec2 profile = normalize(vProfile.xy);
+    float groove = profile.x * 127.;
+    float edge = smoothstep(0.30, 0.85, abs(profile.x));
+    float flutes = smoothstep(-0.56, 0.6, vProfile.z) * (1. - edge);
+    float frequency = fwidth(groove);
+    float detail = flutes * (1. - smoothstep(1.7, 3.15, frequency));
+    vec3 crossAxis = dFdx(vView) * dFdx(groove) + dFdy(vView) * dFdy(groove);
+    crossAxis /= max(0.000001, length(crossAxis));
+    n = normalize(n + crossAxis * (0.035 * sin(groove) + 0.011 * sin(groove * 2.)) * detail);
+    vec3 r = reflect(-eye, n);
+    float c = cos(lightAngle);
+    float s = sin(lightAngle);
+    r.xz = mat2(c, s, -s, c) * r.xz;
+    float facing = clamp(dot(n, eye), 0., 1.);
+    float fresnel = pow(1. - facing, 3.);
+    float body = 0.5 + 0.5 * vProfile.z;
+    vec3 reflected = studio(r);
+    // Split the reflected soft-box edges into a narrow interference fringe.
+    float split = 0.012 + 0.045 * fresnel + 0.014 * edge;
+    vec3 offset = vec3(0.32, 0.94, -0.22) * split;
+    reflected.r = studio(r + offset).r;
+    reflected.b = studio(r - offset).b;
+    vec3 glaze = 0.51 + 0.49 * cos(vec3(0., 2.09, 4.19) +
+                   facing * 10.5 + r.x * 2.6 + vProfile.z * 1.8);
+    vec3 refracted = refract(-eye, n, 0.66);
+    vec3 inner = studio(normalize(vec3(refracted.xy * 2.8, refracted.z + 0.66)));
+    vec3 color = mix(reflected, inner * vec3(0.69, 0.70, 1.), 0.20 * (1. - fresnel));
+    color *= mix(vec3(0.76, 0.69, 1.0), vec3(0.98, 0.99, 1.0), body);
+    color += glaze * (0.13 + 0.32 * edge) * (0.20 + 0.8 * (1. - facing));
+    color += vec3(0.78, 0.82, 1.0) * fresnel * 0.9;
+    color *= mix(0.18, 1.08, vVisibility);
+    color += vec3(0.34, 0.18, 0.92) * (1.0 - vVisibility) * 0.23;
+    color += 0.038 * cos(groove) * detail;
+    color = mix(color, vec3(0.045, 0.031, 0.155), 1. - smoothstep(0.0, 0.16, facing));
+    gl_FragColor = vec4(color, 1.);
   }
 `;
 
 export class ShardPortal {
   constructor(canvas) {
     this.canvas = canvas;
-    this.renderer = new THREE.WebGLRenderer({
-      canvas,
-      antialias: true,
-      alpha: true,
-      powerPreference: 'high-performance',
-    });
+    this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
     this.renderer.setClearColor(0x000000, 0);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 100);
-    this.camera.position.set(0, 0, 7.6);
-
-    this.clock = new THREE.Clock();
-    this.pointer = new THREE.Vector2(0, 0);
-    this.smoothPointer = new THREE.Vector2(0, 0);
-    this.targetPos = new THREE.Vector3(1.35, 0.06, 0);
-    this.currentPos = new THREE.Vector3(1.35, 0.06, 0);
-    this.targetScale = 1.0;
-    this.currentScale = 0.01;
-    this.targetOpacity = 1.0;
-
-    this.charge = 0;
-    this.nightMix = 0;
-    this.hoverAmount = 0;
-    this.isHovered = false;
-    this.diving = false;
-    this.diveProgress = 0;
+    this.camera = new THREE.OrthographicCamera(-4, 4, 4, -4, 0.1, 30);
+    this.camera.position.z = 12;
+    const material = new THREE.ShaderMaterial({
+      vertexShader, fragmentShader, uniforms: { lightAngle: { value: 0 } },
+    });
+    this.ribbon = new THREE.Mesh(makeRibbon(), material);
+    this.scene.add(this.ribbon);
+    this.target = new THREE.Vector2();
+    this.pointer = new THREE.Vector2();
+    this.reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.time = 0;
+    this.scroll = 0;
+    this.visible = true;
     this.paused = false;
+    this.dive = false;
     this.entered = false;
-
-    this._buildCrystal();
-    this._buildOrbitals();
-    this._buildChargeRing();
+    this.lastFrame = 0;
     this.resize();
-  }
-
-  _buildCrystal() {
-    this.root = new THREE.Group();
-    this.scene.add(this.root);
-
-    // Sculptural elongated crystal prism with faceted geometry
-    const geo = new THREE.OctahedronGeometry(1.18, 1);
-    const pos = geo.attributes.position;
-    const v = new THREE.Vector3();
-    for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i);
-      // Sculpt into an asymmetric tall dream crystal shard
-      v.y *= 1.56;
-      v.x *= 0.78 + 0.14 * Math.sin(v.y * 1.9 + v.z * 2.1);
-      v.z *= 0.62 + 0.12 * Math.cos(v.y * 2.3 - v.x * 1.8);
-      if (v.y > 0.6) {
-        v.x *= 0.82;
-        v.z *= 0.82;
-      }
-      pos.setXYZ(i, v.x, v.y, v.z);
-    }
-    geo.computeVertexNormals();
-
-    this.uniforms = {
-      uTime: { value: 0 },
-      uCharge: { value: 0 },
-      uNight: { value: 0 },
-      uHover: { value: 0 },
-      uPointer: { value: new THREE.Vector2(0, 0) },
-    };
-
-    const mat = new THREE.ShaderMaterial({
-      vertexShader: SHARD_VERT,
-      fragmentShader: SHARD_FRAG,
-      uniforms: this.uniforms,
-      transparent: true,
-      depthWrite: true,
+    this.sizeObserver = new ResizeObserver(() => this.resize());
+    this.sizeObserver.observe(canvas);
+    this.visibilityObserver = new IntersectionObserver(([entry]) => {
+      this.visible = entry.isIntersecting;
+      this.lastFrame = 0;
     });
-
-    this.crystal = new THREE.Mesh(geo, mat);
-    this.root.add(this.crystal);
-
-    // Razor-thin luminous wireframe edge overlay for architectural craft
-    const wireGeo = new THREE.EdgesGeometry(geo, 16);
-    const wireMat = new THREE.LineBasicMaterial({
-      color: 0xd8ccff,
-      transparent: true,
-      opacity: 0.36,
-    });
-    this.wire = new THREE.LineSegments(wireGeo, wireMat);
-    this.wire.scale.setScalar(1.006);
-    this.crystal.add(this.wire);
-  }
-
-  _buildOrbitals() {
-    // 5 miniature companion shards orbiting the main prism
-    this.satellites = [];
-    const miniGeo = new THREE.OctahedronGeometry(0.11, 0);
-    miniGeo.scale(0.65, 1.5, 0.65);
-
-    const colors = [0x7df9ff, 0xb98cff, 0xff7cd6, 0xffc76a, 0x6c48e8];
-    for (let i = 0; i < 5; i++) {
-      const mat = new THREE.MeshBasicMaterial({
-        color: colors[i],
-        transparent: true,
-        opacity: 0.78,
-      });
-      const mesh = new THREE.Mesh(miniGeo, mat);
-      this.root.add(mesh);
-      this.satellites.push({
-        mesh,
-        radius: 1.55 + i * 0.22,
-        speed: 0.35 + i * 0.14,
-        phase: (i / 5) * Math.PI * 2,
-        tilt: (i - 2) * 0.34,
-      });
-    }
-
-    // Fine luminous stardust cloud
-    const count = 90;
-    const positions = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      const r = 1.4 + Math.random() * 1.9;
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(2 * Math.random() - 1);
-      positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      positions[i * 3 + 1] = r * Math.cos(phi) * 1.25;
-      positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
-    }
-    const pGeo = new THREE.BufferGeometry();
-    pGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    const pMat = new THREE.PointsMaterial({
-      color: 0xb98cff,
-      size: 0.045,
-      transparent: true,
-      opacity: 0.55,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    this.dust = new THREE.Points(pGeo, pMat);
-    this.root.add(this.dust);
-  }
-
-  _buildChargeRing() {
-    const ringGeo = new THREE.RingGeometry(1.48, 1.53, 96);
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: 0x7df9ff,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.0,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    this.chargeRing = new THREE.Mesh(ringGeo, ringMat);
-    this.root.add(this.chargeRing);
-  }
-
-  setPointer(nx, ny) {
-    this.pointer.set(nx, ny);
-    // Project shard center to NDC to detect hover
-    const proj = this.currentPos.clone().project(this.camera);
-    const dist = Math.hypot(nx - proj.x, (ny - proj.y) * (window.innerHeight / window.innerWidth));
-    this.isHovered = dist < 0.16 * Math.max(0.7, this.currentScale);
-  }
-
-  setEntered(val) {
-    this.entered = val;
-  }
-
-  setCharge(c) {
-    this.charge = Math.max(0, Math.min(1, c));
-  }
-
-  setDive(active) {
-    this.diving = active;
-    if (!active) this.diveProgress = 0;
-  }
-
-  setPaused(p) {
-    this.paused = p;
-  }
-
-  // Smooth scroll choreography across sections
-  setScrollChoreography({ heroFrac, worksFrac, dreamFrac, awardsFrac, nightMix }) {
-    this.nightMix = nightMix;
-    const isMobile = window.innerWidth < 960;
-
-    if (awardsFrac > 0.05) {
-      // Soft distant nocturnal beacon in Awards & Contact
-      this.targetPos.set(isMobile ? 1.0 : 2.75, -0.25, -1.2);
-      this.targetScale = isMobile ? 0.36 : 0.48;
-      this.targetOpacity = 0.55;
-    } else if (dreamFrac > 0.05) {
-      // Majestic centered cosmic prism softly behind (04) Dream mode portal
-      const k = Math.min(1, dreamFrac * 1.4);
-      this.targetPos.set(THREE.MathUtils.lerp(1.6, 0.0, k), THREE.MathUtils.lerp(0.2, 0.1, k), -0.6);
-      this.targetScale = THREE.MathUtils.lerp(0.65, isMobile ? 0.78 : 1.05, k);
-      this.targetOpacity = 0.82;
-    } else if (worksFrac > 0.02) {
-      // Tuck delicately into upper-right corner during Selected Works
-      this.targetPos.set(isMobile ? 1.25 : 3.25, 1.55, -1.1);
-      this.targetScale = isMobile ? 0.24 : 0.32;
-      this.targetOpacity = 0.45;
-    } else {
-      // Hero -> About -> Disciplines glide
-      const xStart = isMobile ? 0.55 : 1.52;
-      const xEnd = isMobile ? 1.1 : 2.65;
-      this.targetPos.set(
-        THREE.MathUtils.lerp(xStart, xEnd, heroFrac),
-        THREE.MathUtils.lerp(0.08, -0.1, heroFrac),
-        THREE.MathUtils.lerp(0.0, -0.7, heroFrac)
-      );
-      this.targetScale = THREE.MathUtils.lerp(isMobile ? 0.72 : 1.02, isMobile ? 0.45 : 0.62, heroFrac);
-      this.targetOpacity = THREE.MathUtils.lerp(1.0, 0.7, heroFrac);
-    }
+    this.visibilityObserver.observe(canvas);
   }
 
   resize() {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    this.renderer.setSize(w, h, false);
-    this.camera.aspect = w / h;
+    const { width, height } = this.canvas.getBoundingClientRect();
+    if (width < 1 || height < 1) return;
+    const aspect = width / height;
+    const half = 3.88;
+    this.renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, 1.25), 1.75, 1500 / Math.max(width, height)));
+    this.renderer.setSize(Math.round(width), Math.round(height), false);
+    this.camera.left = -half * Math.max(1, aspect);
+    this.camera.right = -this.camera.left;
+    this.camera.top = half * Math.max(1, 1 / aspect);
+    this.camera.bottom = -this.camera.top;
     this.camera.updateProjectionMatrix();
+    this.lastFrame = 0;
   }
 
+  setPointer(x, y) { this.target.set(x, y); }
+  setEntered(value) { this.entered = value; }
+  setDive(active) { this.dive = active; }
+  setPaused(paused) {
+    this.paused = paused;
+    this.lastFrame = 0;
+  }
+  setScrollChoreography({ heroFrac }) { this.scroll = heroFrac; }
+
   update() {
-    if (this.paused) return;
-    const dt = Math.min(this.clock.getDelta(), 0.05);
-    const t = this.clock.elapsedTime;
-
-    this.smoothPointer.lerp(this.pointer, 0.08);
-    this.hoverAmount += ((this.isHovered ? 1 : 0) - this.hoverAmount) * 0.1;
-
-    // Dive expansion when transitioning into Dream Mode
-    if (this.diving) {
-      this.diveProgress = Math.min(1, this.diveProgress + dt * 1.65);
-      const ease = this.diveProgress * this.diveProgress * (3 - 2 * this.diveProgress);
-      this.currentPos.lerp(new THREE.Vector3(0, 0, 2.5), 0.14);
-      this.currentScale = THREE.MathUtils.lerp(this.currentScale, 6.2, ease * 0.25 + 0.06);
-    } else {
-      const enterScale = this.entered ? this.targetScale : 0.01;
-      const chargeBoost = 1 + this.charge * 0.55;
-      this.currentPos.lerp(this.targetPos, 0.075);
-      this.currentScale += (enterScale * chargeBoost - this.currentScale) * 0.08;
-    }
-
-    // Center crystal slightly when charging
-    if (this.charge > 0.01 && !this.diving) {
-      this.currentPos.lerp(new THREE.Vector3(0, 0, 0.6), this.charge * 0.12);
-    }
-
-    this.root.position.copy(this.currentPos);
-    this.root.position.y += Math.sin(t * 1.25) * 0.09;
-    this.root.scale.setScalar(Math.max(0.001, this.currentScale));
-
-    // Crystal rotation + pointer parallax tilt
-    const spinSpeed = 0.28 + this.charge * 3.8 + this.hoverAmount * 0.45;
-    this.crystal.rotation.y += dt * spinSpeed;
-    this.crystal.rotation.x = THREE.MathUtils.lerp(
-      this.crystal.rotation.x,
-      -this.smoothPointer.y * 0.42 + Math.sin(t * 0.7) * 0.12,
-      0.08
+    if (!this.entered || this.paused || !this.visible || document.hidden) return;
+    const still = this.reduced.matches;
+    if (still && this.wasStill && this.lastFrame) return;
+    const now = performance.now();
+    const dt = this.lastFrame ? Math.min(0.05, (now - this.lastFrame) / 1000) : 0;
+    this.lastFrame = now;
+    this.wasStill = still;
+    this.time += dt;
+    this.pointer.lerp(this.target, 1 - Math.exp(-dt * 4.6));
+    const t = still ? 0 : this.time;
+    const x = still ? 0 : this.pointer.x;
+    const y = still ? 0 : this.pointer.y;
+    const travel = still ? 0 : this.scroll;
+    const intro = still ? 0 : Math.exp(-t * 3.35);
+    this.ribbon.rotation.set(
+      0.18 + Math.sin(t * 0.52) * 0.18 - y * 0.26 + travel * 0.4,
+      -0.23 + Math.sin(t * 0.38) * 0.23 + x * 0.32,
+      0.24 + t * 0.095 - intro * 0.28 - travel * 0.56
     );
-    this.crystal.rotation.z = THREE.MathUtils.lerp(
-      this.crystal.rotation.z,
-      -this.smoothPointer.x * 0.28 + Math.cos(t * 0.55) * 0.08,
-      0.08
-    );
-
-    // Orbit satellites
-    for (const s of this.satellites) {
-      const a = t * (s.speed + this.charge * 2.4) + s.phase;
-      const r = s.radius * (1 - this.charge * 0.28);
-      s.mesh.position.set(
-        Math.cos(a) * r,
-        Math.sin(a * 1.3 + s.tilt) * r * 0.52,
-        Math.sin(a) * r * 0.65
-      );
-      s.mesh.rotation.y = a * 2.1;
-      s.mesh.rotation.x = a * 1.4;
-      s.mesh.material.opacity = (0.55 + 0.35 * this.nightMix) * this.targetOpacity;
-    }
-
-    this.dust.rotation.y = t * 0.14;
-    this.dust.rotation.x = Math.sin(t * 0.2) * 0.15;
-    this.dust.material.opacity = (0.35 + 0.45 * this.nightMix + this.charge * 0.4) * this.targetOpacity;
-
-    // Charge ring
-    this.chargeRing.material.opacity = Math.max(0, this.charge * 0.85 + this.hoverAmount * 0.18);
-    this.chargeRing.scale.setScalar(1.25 - this.charge * 0.35 + Math.sin(t * 6) * 0.03 * this.charge);
-    this.chargeRing.rotation.z = -t * (0.8 + this.charge * 4.5);
-
-    this.wire.material.opacity = (0.28 + this.hoverAmount * 0.35 + this.charge * 0.5) * this.targetOpacity;
-
-    // Update shader uniforms
-    this.uniforms.uTime.value = t;
-    this.uniforms.uCharge.value = this.charge;
-    this.uniforms.uNight.value += (this.nightMix - this.uniforms.uNight.value) * 0.08;
-    this.uniforms.uHover.value = this.hoverAmount;
-    this.uniforms.uPointer.value.copy(this.smoothPointer);
-
+    this.ribbon.position.y = 0.1 + 0.045 * Math.sin(t * 1.08);
+    const scale = 1 - intro * 0.065 + 0.009 * Math.sin(t * 0.91);
+    this.ribbon.scale.setScalar(this.dive && !still ? scale * 1.035 : scale);
+    this.ribbon.material.uniforms.lightAngle.value = 0.34 * Math.sin(t * 0.55) + 0.44 * x;
     this.renderer.render(this.scene, this.camera);
   }
 }

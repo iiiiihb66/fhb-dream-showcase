@@ -21,10 +21,10 @@
   <meta property="og:image:width" content="1440">
   <meta property="og:image:height" content="900">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><polygon points='16,2 28,16 16,30 4,16' fill='%236c48e8'/></svg>" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><g stroke='%234939f6' stroke-width='2.6' fill='none'><ellipse cx='16' cy='16' rx='15' ry='6' transform='rotate(-30 16 16)'/><ellipse cx='16' cy='16' rx='15' ry='6' transform='rotate(30 16 16)'/><ellipse cx='16' cy='16' rx='6' ry='15'/></g></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
 </head>
 <body>
   <!-- Preloader Curtain -->
@@ -49,9 +49,6 @@
     </div>
   </div>
 
-  <!-- Fixed 3D Refractive Crystal Shard Canvas (Floats across Waking Mode & drives Portal Dive) -->
-  <canvas id="shard-canvas" class="shard-canvas" aria-hidden="true"></canvas>
-
   <!-- Portal Dive Interlude Veil -->
   <div id="portal-veil" class="portal-veil" aria-hidden="true">
     <div class="portal-veil-core">
@@ -69,9 +66,15 @@
   <!-- Fixed Top Editorial Navigation -->
   <header id="top-nav" class="top-nav aw-grid aw-label">
     <a class="nav-brand" href="#top" data-cursor="Top">
-      <span class="nav-mark" aria-hidden="true"></span>
+      <svg class="nav-mark" viewBox="0 0 42 40" aria-hidden="true" fill="none">
+        <g stroke="currentColor" stroke-width="3.1">
+          <ellipse cx="21" cy="20" rx="19" ry="8.5" transform="rotate(-30 21 20)" />
+          <ellipse cx="21" cy="20" rx="19" ry="8.5" transform="rotate(30 21 20)" />
+          <ellipse cx="21" cy="20" rx="19" ry="8.5" transform="rotate(90 21 20)" />
+        </g>
+      </svg>
       <span>Fu Hongbo</span>
-      <span class="nav-mono">FHB</span>
+      <span class="nav-mono" aria-hidden="true">FHB</span>
     </a>
     <nav class="nav-links" aria-label="Primary">
       <a class="aw-u" href="#work" data-cursor="Work">Work</a>
@@ -96,7 +99,11 @@
   <main id="waking-root" class="aw">
     <!-- 00 HERO -->
     <section id="top" class="hero" aria-label="Hero">
+      <div class="hero-art" aria-hidden="true">
+        <canvas id="shard-canvas" class="shard-canvas"></canvas>
+      </div>
       <div class="hero-stage">
+        <p class="edition" aria-hidden="true">Waking &amp; Dreaming</p>
         <h1 class="hero-title" >
           <span class="hero-line" data-reveal>
             <span>Sites for waking.</span>
@@ -129,8 +136,11 @@
 
     <section id="work" class="catalog" aria-labelledby="catalog-title">
       <div class="catalog-head">
-        <h2 id="catalog-title" data-copy="catalogTitle">作品展示</h2>
-        <a class="aw-u" href="#awards" data-copy="seeAwards">查看获奖记录 ↓</a>
+        <div class="catalog-heading">
+          <p class="edition" aria-hidden="true">Selected Works</p>
+          <h2 id="catalog-title"><span data-copy="catalogTitle">精选作品</span><sup id="work-total"></sup></h2>
+        </div>
+        <canvas class="silk" aria-hidden="true"></canvas>
       </div>
       <div id="work-showcase" class="work-showcase"></div>
       <div id="dream" class="flight-entry" hidden>

@@ -1,4 +1,6 @@
 import './styles/main.css';
+import './styles/opal.css';
+import { mountSilk, revealGallery, galleryPointer, prefersStill } from './galleryMotion.js';
 import {
   PROFILE,
   DISCIPLINES,
@@ -30,6 +32,7 @@ function loadLang() {
 let lang = loadLang();
 let activeSpyCategory = 'ui';
 let activeSpyCardId = '';
+let chosenCardId = '';
 let scrollUpdateFn = null;
 const t = (key) => I18N[lang]?.[key] || I18N.en[key] || key;
 
@@ -174,8 +177,8 @@ function getNormalizedItems(cat) {
           : t('uiDesign'),
       meta,
       summary,
-      highlights: workIndex !== -1 && Array.isArray(item.highlights) ? item.highlights : [],
       cover: item.cover,
+      alternate: item.gallery?.[1],
       primaryUrl,
       primaryLabel,
       external,
@@ -219,28 +222,33 @@ function renderItemLinks(item, includePrimary = true) {
 function renderCardHtml(
   item,
   extraClasses = '',
-  { showHighlights = false, showSummary = false, badgeText = '', eager = false } = {}
+  { showSummary = false, badgeText = '', eager = false } = {}
 ) {
   const linkAttrs = item.external ? ' target="_blank" rel="noopener"' : '';
   const bodyCopy = showSummary && item.summary ? item.summary : item.meta;
-  const highlightsHtml =
-    showHighlights && item.highlights.length > 0
-      ? `<ul class="card-highlights">${item.highlights.map((h) => `<li>${h}</li>`).join('')}</ul>`
-      : '';
-  const badgeHtml = badgeText ? `<span class="curator-badge">${badgeText}</span>` : '';
+  const [title, caption] = badgeText ? item.title.split(' · ', 2) : [item.title];
+  const heading = caption ? `${title}<small>${caption}</small>` : title;
+  const posters = item.id === 'huanhui-ai' ? `
+    <div class="print-stack" aria-hidden="true" style="--print:url('${item.cover}')">
+      <span></span><span></span><span></span>
+    </div>` : '';
+  const alternate = item.alternate
+    ? `<img class="alternate-cover" src="${item.alternate}" loading="lazy" alt="" />` : '';
+  const action = item.external ? '↗' : '↓';
   return `
     <article class="catalog-card ${extraClasses}" id="${item.id}" data-card-id="${item.id}">
-      <a class="card-cover-link" href="${item.primaryUrl}"${linkAttrs}>
-        <div class="extra-thumb"><img src="${item.cover}" alt="${item.title}" loading="${eager ? 'eager' : 'lazy'}" /></div>
+      <a class="card-cover-link" href="${item.primaryUrl}"${linkAttrs} data-cursor="${action}">
+        <div class="artwork">
+          <div class="extra-thumb"><img src="${item.cover}" alt="${item.title}" loading="${eager ? 'eager' : 'lazy'}" />${alternate}</div>
+          ${posters}
+        </div>
       </a>
       <div class="card-body">
         <div class="card-kicker-row">
-          <span class="aw-label aw-dim">${item.num} · ${item.kicker}</span>
-          ${badgeHtml}
+          <span class="aw-label aw-dim">${badgeText ? `<b>${badgeText}</b>` : item.num} <i></i> ${item.kicker}</span>
         </div>
-        <h3><a href="${item.primaryUrl}"${linkAttrs}>${item.title} <span aria-hidden="true">${item.external ? '↗' : '↓'}</span></a></h3>
+        <h3><a href="${item.primaryUrl}"${linkAttrs}>${heading}${badgeText ? '' : ` <span aria-hidden="true">${action}</span>`}</a></h3>
         ${bodyCopy ? `<p class="card-desc">${bodyCopy}</p>` : ''}
-        ${highlightsHtml}
         <div class="catalog-actions">${renderItemLinks(item, true)}</div>
       </div>
     </article>
@@ -248,7 +256,6 @@ function renderCardHtml(
 }
 
 function applyContinuousSpyDOM() {
-  const prevCat = $('.curator-nav-group.is-active')?.dataset.navGroup;
   $$('#work-showcase .curator-nav-group').forEach((group) => {
     const active = group.dataset.navGroup === activeSpyCategory;
     group.classList.toggle('is-active', active);
@@ -256,22 +263,18 @@ function applyContinuousSpyDOM() {
     if (chBtn) chBtn.setAttribute('aria-current', active ? 'true' : 'false');
   });
   $$('#work-showcase [data-jump-card]').forEach((btn) => {
-    btn.classList.toggle('is-active', btn.dataset.jumpCard === activeSpyCardId);
+    const active = btn.dataset.jumpCard === activeSpyCardId;
+    btn.classList.toggle('is-active', active);
+    if (active) btn.setAttribute('aria-current', 'location');
+    else btn.removeAttribute('aria-current');
   });
-  if (prevCat !== activeSpyCategory && window.innerWidth <= 960) {
-    const railNav = $('#work-showcase .curator-rail-nav');
-    const activeBtn = $('#work-showcase .curator-nav-group.is-active .curator-chapter-btn');
-    if (railNav && activeBtn) {
-      railNav.scrollTo({ left: Math.max(0, activeBtn.offsetLeft - 14), behavior: 'smooth' });
-    }
-  }
 }
 
 function updateContinuousScrollSpy() {
   const chapters = $$('#work-showcase .curator-chapter');
   if (chapters.length === 0) return;
   const vh = window.innerHeight || 900;
-  const readingLine = vh * 0.36;
+  const readingLine = Math.max(vh * 0.36, 170);
 
   let currentCat = chapters[0].dataset.chapter;
   for (const ch of chapters) {
@@ -279,17 +282,25 @@ function updateContinuousScrollSpy() {
       currentCat = ch.dataset.chapter;
     }
   }
+  const prevCat = activeSpyCategory;
   activeSpyCategory = currentCat;
 
   const activeChapter = $(`#work-showcase #chapter-${currentCat}`);
   const cards = activeChapter ? $$('[data-card-id]', activeChapter) : [];
   if (cards.length > 0) {
+    // More than one work can share a row. Keep a clicked entry selected
+    // within that row, or use its first item while scrolling naturally.
     let currentCard = cards[0].dataset.cardId;
+    let row = -Infinity;
     for (const card of cards) {
-      if (card.getBoundingClientRect().top <= vh * 0.44) {
+      const top = card.getBoundingClientRect().top;
+      if (top > Math.max(vh * 0.44, 170)) continue;
+      if (top > row + 1 || chosenCardId === card.dataset.cardId) {
         currentCard = card.dataset.cardId;
+        row = top;
       }
     }
+    if (prevCat === currentCat && currentCard === activeSpyCardId) return;
     activeSpyCardId = currentCard;
   }
   applyContinuousSpyDOM();
@@ -320,10 +331,12 @@ function renderContinuousCurator() {
       return `
         <div class="curator-nav-group${isAct ? ' is-active' : ''}" data-nav-group="${id}">
           <button type="button" class="curator-filter-btn curator-chapter-btn" data-jump-chapter="${id}" aria-current="${isAct ? 'true' : 'false'}">
-            <span class="cf-name"><em class="cf-num">${chapterNum}</em> ${t(copyKey)}</span>
-            <span class="catalog-filter-count">${items.length}</span>
+            <em class="cf-num">${chapterNum}</em>
+            <span class="cf-name">${t(copyKey)}</span>
+            <span class="cf-short" aria-hidden="true">${(lang === 'zh' ? ['产品与 UX', '设计与代码', '游戏', 'AI 影像'] : ['AI & UX', 'Code', 'Games', 'AI Film'])[Number(chapterNum)-1]}</span>
+            <span class="catalog-filter-count">${pad2(items.length)}</span>
           </button>
-          <ol class="curator-sublist">${subItemsHtml}</ol>
+          <div class="chapter-index"><ol class="curator-sublist">${subItemsHtml}</ol></div>
         </div>
       `;
     })
@@ -336,7 +349,6 @@ function renderContinuousCurator() {
 
       const featuredHtml = featured
         ? renderCardHtml(featured, 'curator-feature', {
-            showHighlights: true,
             showSummary: true,
             badgeText: t('featuredTag'),
             eager: true,
@@ -345,19 +357,20 @@ function renderContinuousCurator() {
 
       const gridClass = isFilms ? 'curator-grid curator-film-grid' : 'curator-grid';
       const gridHtml = rest
-        .map((item) =>
-          renderCardHtml(item, `curator-card${item.isColdChain ? ' is-wide-case' : ''}`, {
-            showSummary: item.isColdChain,
-          })
-        )
+        .map(item => {
+          const wide = item.isColdChain || item.relatedLinks.length > 0;
+          return renderCardHtml(item, `curator-card${wide ? ' is-wide-case' : ''}`, {
+            showSummary: wide,
+          });
+        })
         .join('');
 
       return `
         <section class="curator-chapter" id="chapter-${id}" data-chapter="${id}">
           <header class="curator-chapter-head">
-            <span class="aw-label aw-dim">${chapterNum} / 04</span>
+            <span class="aw-label">/ ${chapterNum}</span>
             <h3>${t(copyKey)}</h3>
-            <span class="curator-chapter-count aw-label">${items.length}</span>
+            <span class="curator-chapter-count aw-label">${pad2(items.length)} ${lang === 'zh' ? '件作品' : 'works'}</span>
           </header>
           ${featuredHtml}
           ${rest.length > 0 ? `<div class="${gridClass}">${gridHtml}</div>` : ''}
@@ -390,6 +403,9 @@ function renderCatalog() {
   }
 
   $('#work-showcase').innerHTML = renderContinuousCurator();
+  applyContinuousSpyDOM();
+  $('#work-total').textContent = '(' + $$('#work-showcase [data-card-id]').length + ')';
+  revealGallery();
   const slot = $('#dream-slot');
   if (dreamEl && slot) {
     slot.appendChild(dreamEl);
@@ -538,10 +554,20 @@ function applyLanguage() {
 }
 
 function toggleLanguage() {
+  // Keep the same chapter or project underneath the sticky header when copy reflows.
+  const readingY = window.innerHeight * .3;
+  const landmark = $$('main > section[id], [data-chapter], [data-card-id], #dream')
+    .filter(el => el.getBoundingClientRect().top <= readingY).at(-1);
+  const previousTop = landmark?.getBoundingClientRect().top;
   lang = lang === 'en' ? 'zh' : 'en';
   try { localStorage.setItem(LANG_KEY, lang); } catch {}
   sound.playClick();
   applyLanguage();
+  if (!inDream && landmark) {
+    const replacement = document.getElementById(landmark.id);
+    window.scrollBy({ top: replacement.getBoundingClientRect().top - previousTop, behavior: 'instant' });
+    scrollUpdateFn?.();
+  }
 }
 
 // ==================== LIVE BEIJING CLOCK ====================
@@ -693,9 +719,19 @@ function initScrollEngine() {
     const nightMix = Math.max(0, Math.min(1, (vh * 0.72 - top) / (vh * 0.6)));
     document.body.classList.toggle('is-night', top < vh * 0.58);
     shardPortal?.setScrollChoreography({ heroFrac, worksFrac: 0, dreamFrac: 0, awardsFrac: nightMix, nightMix });
+    const section = ['contact', 'about', 'awards', 'work'].find(id =>
+      document.getElementById(id).getBoundingClientRect().top <= vh * 0.32);
+    if (section !== currentNav) {
+      currentNav = section;
+      $$('.nav-links a, #nav-contact').forEach(a => {
+        if (a.hash === '#' + section) a.setAttribute('aria-current', 'location');
+        else a.removeAttribute('aria-current');
+      });
+    }
     updateContinuousScrollSpy();
   }
 
+  let currentNav;
   scrollUpdateFn = onScroll;
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll);
@@ -874,6 +910,7 @@ function initDreamBindings() {
   const dCanvas = $('#dream-canvas');
   dCanvas.addEventListener('pointermove', (e) => {
     if (!inDream) return;
+    if (e.pointerType !== 'mouse') return;
     const nx = (e.clientX / window.innerWidth) * 2 - 1;
     const ny = -(e.clientY / window.innerHeight) * 2 + 1;
     dreamWorld.setPointerNDC(nx, ny);
@@ -882,6 +919,7 @@ function initDreamBindings() {
   });
   dCanvas.addEventListener('pointerdown', (e) => {
     if (!inDream) return;
+    if (e.pointerType !== 'mouse') return;
     const nx = (e.clientX / window.innerWidth) * 2 - 1;
     const ny = -(e.clientY / window.innerHeight) * 2 + 1;
     dreamWorld.setPointerNDC(nx, ny);
@@ -935,14 +973,17 @@ function initPointerEffects() {
   window.addEventListener('pointermove', (e) => {
     tx = e.clientX;
     ty = e.clientY;
-    cursor.classList.toggle('is-visible', !inDream);
+    cursor.classList.toggle('is-visible', !inDream && !prefersStill.matches && e.pointerType === 'mouse');
 
+    if (e.pointerType !== 'mouse') return;
     const nx = (e.clientX / window.innerWidth) * 2 - 1;
     const ny = -(e.clientY / window.innerHeight) * 2 + 1;
     shardPortal?.setPointer(nx, ny);
 
     const target = e.target.closest?.('[data-cursor]');
-    const label = target?.dataset.cursor || '';
+    const cover = target?.classList.contains('card-cover-link');
+    const label = cover ? target.dataset.cursor : '';
+    cursor.classList.toggle('on-cover', !!cover);
 
 
     if (label) {
@@ -950,6 +991,14 @@ function initPointerEffects() {
       cursor.classList.add('has-label');
     } else {
       cursor.classList.remove('has-label');
+    }
+  });
+
+  document.addEventListener('pointerleave', () => cursor.classList.remove('is-visible'));
+  // A stationary pointer can leave an image when the page scrolls underneath.
+  document.addEventListener('pointerout', e => {
+    if (e.target.closest?.('.card-cover-link') && !e.relatedTarget?.closest?.('.card-cover-link')) {
+      cursor.classList.remove('on-cover', 'has-label');
     }
   });
 
@@ -984,6 +1033,7 @@ function initPointerEffects() {
   );
 
   return function tickCursor() {
+    if (prefersStill.matches || (Math.abs(tx - cx) < .1 && Math.abs(ty - cy) < .1)) return;
     cx += (tx - cx) * 0.18;
     cy += (ty - cy) * 0.18;
     cursor.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
@@ -1018,16 +1068,26 @@ function bindUIEvents() {
   $('#work').addEventListener('click', (e) => {
     const chapterBtn = e.target.closest('[data-jump-chapter]');
     if (chapterBtn) {
+      chosenCardId = '';
       const target = document.getElementById(`chapter-${chapterBtn.dataset.jumpChapter}`);
-      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (target) target.scrollIntoView({ behavior: prefersStill.matches ? 'instant' : 'smooth', block: 'start' });
       sound.playClick();
       return;
     }
 
     const jumpBtn = e.target.closest('[data-jump-card]');
     if (jumpBtn) {
-      const target = document.getElementById(jumpBtn.dataset.jumpCard);
-      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      chosenCardId = jumpBtn.dataset.jumpCard;
+      const target = document.getElementById(chosenCardId);
+      updateContinuousScrollSpy();
+      if (target) {
+        target.scrollIntoView({ behavior: prefersStill.matches ? 'instant' : 'smooth', block: 'start' });
+        if (!prefersStill.matches) {
+          $('.card-cover-link', target).animate([
+            { scale: '1' }, { scale: '.965', offset: .4 }, { scale: '1' }
+          ], { duration: 740, easing: 'ease-out' });
+        }
+      }
       return;
     }
 
@@ -1069,14 +1129,25 @@ function boot() {
   initScrollEngine();
   followCatalogHash();
   const tickCursor = initPointerEffects();
+  const paintSilk = mountSilk($('.silk'));
+  galleryPointer($('#work-showcase'));
   initPreloader();
 
-  try {
-    shardPortal = new ShardPortal($('#shard-canvas'));
-    if (document.body.classList.contains('is-entered')) shardPortal.setEntered(true);
-  } catch (error) {
-    console.warn('The decorative 3D portal could not initialize.', error);
-  }
+  // People opening #work should never wait on a WebGL context.
+  const heroArt = $('.hero-art');
+  const nearHero = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    nearHero.disconnect();
+    try {
+      shardPortal = new ShardPortal($('#shard-canvas'));
+      shardPortal.setEntered(true);
+      scrollUpdateFn?.();
+    } catch (error) {
+      heroArt.classList.add('use-mark');
+      console.warn('The decorative 3D portal could not initialize.', error);
+    }
+  });
+  nearHero.observe(heroArt);
 
   window.addEventListener('resize', () => {
     shardPortal?.resize();
@@ -1088,6 +1159,7 @@ function boot() {
     tickCursor();
     if (!inDream) {
       shardPortal?.update();
+      paintSilk();
     } else {
       dreamWorld?.update();
     }
