@@ -80,11 +80,20 @@ The user felt the vertical 2-column gallery lacked visual hierarchy and forced v
 
 - Branched `v2` from `codex/portfolio-cold-chain-archive` (commit `53e6880`) with backup tag `preview-before-layout-v2-2026-12-12`.
 - Integrated the cold-chain case study and all four Figma/MasterGo links directly into the work item data instead of repeating a separate block below the grid.
-- Added an interactive layout comparison bar (`?layout=curator`, `?layout=stage`, `?layout=bento`) in the work section while preserving the existing visual theme, bilingual support, awards, events, and optional dream flight game:
-  - `curator`: sticky left category & project-jump rail (horizontal sticky category strip on mobile) paired with a featured hero card and rhythmic 2-column grid.
-  - `stage`: one-screen split stage with an interactive roster on the right (hover or click to switch the main preview).
-  - `bento`: asymmetric 12-column editorial Bento grid paired with a floating bottom category dock that appears while scrolling through `#work`.
+- Added an interactive layout comparison bar (`?layout=curator`, `?layout=stage`, `?layout=bento`) in the work section while preserving the existing visual theme, bilingual support, awards, events, and optional dream flight game (commit `ac1f4ed`).
 - Publication status: Built and verified locally on branch `v2` (not yet pushed or deployed to Cloudflare Pages). Formal production (`https://fhb-dream-showcase.pages.dev/`) and Codex preview (`https://codex-portfolio-cold-chain-a.fhb-dream-showcase.pages.dev/`) remain unchanged.
+
+### 2026-12-12 · Refine Scheme A into three scroll-flow options on branch v2
+
+After comparing the three layouts, the user preferred Scheme A (`curator`) but noted that passive visitors scrolling down the right column might overlook the left sidebar and fail to switch categories. They asked to build three Scheme A scroll-flow variations locally so they could compare them before publishing.
+
+- Removed the rejected `stage` and `bento`/dock experiments from branch `v2`.
+- Replaced the comparison bar with three Scheme A scroll-flow modes (`?mode=a1-curated`, `?mode=a1-full`, `?mode=a2-relay`):
+  - `a1-curated`: renders all four categories continuously (deduplicated) with live left-rail scroll-spy accordion, keeping flagship cards open and folding extra items behind an inline expand bar with preview thumbnails.
+  - `a1-full`: renders all four categories continuously with every item expanded and live left-rail scroll-spy.
+  - `a2-relay`: keeps the focused single-category view and adds a visual Next-Category relay card (with 3 cover previews and quick-jump pills) at the bottom of each category.
+- Integrated `#dream` inside `#chapter-games` when browsing continuous flow modes, and added a 3-column compact film grid for AI cinema items.
+- Publication status: Built and verified locally on branch `v2` (not yet pushed or deployed to Cloudflare Pages). Formal production and Codex preview remain unchanged.
 
 ## Project map for the next AI
 

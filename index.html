@@ -134,11 +134,11 @@
       </div>
       <div class="layout-switcher-bar">
         <div class="layout-switcher-group">
-          <span class="aw-label aw-dim" data-copy="layoutModeLabel">布局方案对比</span>
-          <div class="layout-switcher" role="tablist" aria-label="Work showcase layout options">
-            <button type="button" role="tab" data-layout="curator" aria-pressed="true" data-copy="layoutCurator">方案 A · 策展分栏</button>
-            <button type="button" role="tab" data-layout="stage" aria-pressed="false" data-copy="layoutStage">方案 B · 一屏展台</button>
-            <button type="button" role="tab" data-layout="bento" aria-pressed="false" data-copy="layoutBento">方案 C · 杂志画廊 + 悬浮栏</button>
+          <span class="aw-label aw-dim" data-copy="layoutModeLabel">方案 A · 浏览方式对比</span>
+          <div class="layout-switcher" role="tablist" aria-label="Scheme A scroll flow options">
+            <button type="button" role="tab" data-mode="a1-curated" aria-pressed="true" data-copy="modeA1Curated">A1 · 连续流（精选折叠）</button>
+            <button type="button" role="tab" data-mode="a1-full" aria-pressed="false" data-copy="modeA1Full">A1 · 连续流（全展开）</button>
+            <button type="button" role="tab" data-mode="a2-relay" aria-pressed="false" data-copy="modeA2Relay">A2 · 单类 + 底部接力卡</button>
           </div>
         </div>
         <p id="layout-hint" class="layout-hint"></p>
@@ -303,7 +303,6 @@
         <a id="back-to-top" class="aw-u col-right" href="#top" data-cursor="Top">Back to top ↑</a>
       </footer>
     </section>
-    <nav id="catalog-dock" class="catalog-dock" aria-label="Category switcher" hidden></nav>
   </main>
 
   <dialog id="certificate-viewer" class="certificate-viewer">
