@@ -124,7 +124,7 @@ function renderCatalog() {
       <p>${item.metaKey ? t(item.metaKey) : item.meta}</p></a>`;
   });
   SELECTED_WORKS.forEach((work, index) => {
-    if (work.category !== category) return;
+    if (work.category !== category && !(category === 'ui' && ['huanhui-ai', 'used-car-a2a'].includes(work.id))) return;
     const title = lang === 'zh' ? work.titleZh : work.title;
     cards.push(`<article class="catalog-card">
       <a href="${work.liveUrl}" target="_blank" rel="noopener">
