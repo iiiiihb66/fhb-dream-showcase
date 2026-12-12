@@ -21,9 +21,9 @@ const pad2 = (n) => String(n).padStart(2, '0');
 function loadLang() {
   try {
     const saved = localStorage.getItem(LANG_KEY);
-    return saved === 'zh' ? 'zh' : 'en';
+    return saved === 'en' ? 'en' : 'zh';
   } catch {
-    return 'en';
+    return 'zh';
   }
 }
 
@@ -395,57 +395,10 @@ function toggleSound() {
 // ==================== PRELOADER ====================
 function initPreloader() {
   const preloader = $('#preloader');
-  const countEl = $('#preloader-count');
-  const enterBtn = $('#preloader-enter');
-  document.body.classList.add('is-locked');
-
-  const skipDirect = window.location.hash === '#dream-mode' || new URLSearchParams(window.location.search).has('skip');
-  if (skipDirect) {
-    preloader.classList.add('is-done');
-    document.body.classList.remove('is-locked');
-    document.body.classList.add('is-entered');
-    shardPortal?.setEntered(true);
-    if (window.location.hash === '#dream-mode') {
-      setTimeout(() => enterDreamMode(false), 180);
-    }
-    return;
-  }
-
-  let start = performance.now();
-  const dur = 880;
-  function step(now) {
-    const p = Math.min(1, (now - start) / dur);
-    const eased = 1 - Math.pow(1 - p, 3);
-    countEl.textContent = String(Math.round(eased * 100)).padStart(3, '0');
-    if (p < 1) {
-      requestAnimationFrame(step);
-    } else {
-      enterBtn.disabled = false;
-      enterBtn.focus({ preventScroll: true });
-    }
-  }
-  requestAnimationFrame(step);
-
-  const finishPreloader = (enableAudio = true) => {
-    if (preloader.classList.contains('is-done')) return;
-    if (enableAudio) {
-      sound.enable(true);
-      sound.playClick();
-      syncSoundUI();
-    }
-    preloader.classList.add('is-done');
-    document.body.classList.remove('is-locked');
-    document.body.classList.add('is-entered');
-    shardPortal?.setEntered(true);
-  };
-
-  enterBtn.addEventListener('click', () => finishPreloader(true));
-  window.addEventListener('keydown', (e) => {
-    if (!preloader.classList.contains('is-done') && !enterBtn.disabled && (e.key === 'Enter' || e.key === ' ')) {
-      e.preventDefault();
-      finishPreloader(true);
-    }
-  });
+  preloader.classList.add('is-done');
+  document.body.classList.remove('is-locked');
+  document.body.classList.add('is-entered');
+  shardPortal?.setEntered(true);
 }
 
 // ==================== MEMORY MODAL ====================
@@ -628,15 +581,6 @@ function initHoldToDream() {
   });
   window.addEventListener('pointerup', endHold);
   window.addEventListener('pointercancel', endHold);
-
-  // Also allow pressing & holding directly on the floating 3D crystal shard!
-  window.addEventListener('pointerdown', (e) => {
-    if (inDream || $('#memory-modal').classList.contains('is-open')) return;
-    if (e.target.closest('a, button, input')) return;
-    if (shardPortal?.isHovered) {
-      startHold();
-    }
-  });
 
   // Per-frame charge update
   return function tickCharge(dt) {
