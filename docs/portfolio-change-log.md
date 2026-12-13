@@ -140,7 +140,8 @@ On iPhone Safari, the user reported that the two award certificate frames looked
 
 - Root cause (certificates): `src/styles/main.css` used CSS `tan(atan2(100cqw, 1px))` inside `matrix3d(...)` to straighten photographed certificates at runtime, which Safari WebKit mis-evaluated on mobile. Permanently pre-rectified `public/assets/awards/nvidia-artist100.webp` (`1200×1600`) and `public/assets/awards/kan-tai-keung-certificate.webp` (`1168×1600`) using the exact inverse homography, updated `index.html` dimensions, and removed the CSS `tan(atan2(...))` `matrix3d` hack.
 - Mobile 3D motion & touch (`src/webgl/shardPortal.js`, `src/main.js`, `src/styles/opal.css`): adapted ribbon mesh density for compact screens, added `OES_standard_derivatives` fallback guard, boosted idle rotation and iridescent light sweep on touch/mobile viewports (still honoring `prefers-reduced-motion: reduce`), and wired passive touch listeners on `#top` so finger drag tilts the 3D sculpture.
-- Backup tag `preview-before-ios-fixes-2026-12-13` at `c991c56`. Pending updated Cloudflare Pages deploy on branch `opal`.
+- Backup tag `preview-before-ios-fixes-2026-12-13` at `c991c56`.
+- Publication status: Deployed to Cloudflare Pages on branch `opal` (code commit `466d918`). Stable preview alias `https://opal.fhb-dream-showcase.pages.dev/` (immutable snapshot `https://b7170ae0.fhb-dream-showcase.pages.dev/`). `main` remains untouched at `66c5535`.
 
 ## Project map for the next AI
 
