@@ -125,6 +125,15 @@ After reviewing `v2` online, the user approved the version and asked to switch t
 
 **Version.** Local commit `Polish the continuous portfolio with a kinetic gallery and opal sculpture` (local tag `preview-opal-2026-12-13`) on `codex/opal`. The pre-edit backup tag `preview-before-opal-2026-12-12` points to `66c5535`. With a clean working tree, switching to `main` restores the afternoon version while it still points at that commit. To inspect the exact backup later use `git switch --detach preview-before-opal-2026-12-12`. Switch back with `git switch codex/opal`. The tracked `dist/index.html` is what the local server serves. Run `npm run preview` if port 4394 is idle. No cloud publication, push or merge.
 
+### 2026-12-13 · Add concert video and polish Opal preview on branch opal
+
+The user reviewed the local `codex/opal` study, asked to push it to a short preview URL before updating `main`, and requested adding their WaytoAGI 3rd Anniversary Concert video (`愿世界和平【明天的孩子】`, Bilibili `BV1yMRTBaEZQ`), noting accurately that they created the full-film music with AI assistance and participated in video production.
+
+- Branched `opal` from `codex/opal` (`560d141`), with backup tag `preview-before-opal-polish-2026-12-13` at `560d141`.
+- Added `tomorrow-children` (`明天的孩子 · WaytoAGI 三周年音乐会`) with official cover `public/assets/covers/mingtian-de-haizi.webp`, Bilibili link (`https://www.bilibili.com/video/BV1yMRTBaEZQ/`), and bilingual co-creation description as a wide spotlight card in AI Films (total works now 19, leaving the remaining 6 films in a balanced 3×2 grid).
+- Polished `#work` light-token pinning & `is-night` scroll threshold (`top < vh * 0.35`), fixed single-line `#contact .contact-hello` in Chinese, balanced `#about` statement wrapping, and widened `.disc-list` alignment.
+- Publication status: Pending deployment on branch `opal` (`https://opal.fhb-dream-showcase.pages.dev/`). `main` remains untouched at `66c5535`.
+
 ## Project map for the next AI
 
 - index.html contains the page structure, category controls, award section, cold-chain section, event photos, contact details, and game guide.

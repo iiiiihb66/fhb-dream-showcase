@@ -659,6 +659,20 @@ export const EXTRA_ARCHIVE = {
       url: 'https://app.tapnow.ai/home/taptv/6/2730f7d3-2764-4e95-a3f1-7b2355b7fdbe?order=final_score',
     },
     {
+      id: 'tomorrow-children',
+      title: 'Children of Tomorrow · WaytoAGI 3rd Anniversary Concert',
+      titleZh: '明天的孩子 · WaytoAGI 三周年音乐会',
+      meta: 'AI-Assisted Music & Co-Produced Video · 3:01 · Bilibili',
+      metaZh: '全片 AI 辅助音乐制作 · 参与视频制作 · 3:01 · Bilibili',
+      summaryEn:
+        'A musical gift for the world from the WaytoAGI 3rd Anniversary Concert (“May the World Be at Peace”). I created the full-film music with AI assistance and participated in the video production.',
+      summaryZh:
+        '《愿世界和平 · 明天的孩子》WaytoAGI 三周年音乐会献给世界的礼物。全片音乐由我借助 AI 辅助制作完成，并参与视频制作。',
+      cover: './assets/covers/mingtian-de-haizi.webp',
+      url: 'https://www.bilibili.com/video/BV1yMRTBaEZQ/',
+      wideCase: true,
+    },
+    {
       title: '我，机器人“JIA”',
       meta: 'AI Short Film · 2:59 · 上海国际 AIGC 优秀奖',
       cover: './assets/covers/robot-jia.webp',

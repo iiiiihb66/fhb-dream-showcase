@@ -153,14 +153,18 @@ function getNormalizedItems(cat) {
       : workIndex !== -1
       ? t('liveSite')
       : t('openLink');
-    const meta = workIndex !== -1 ? item.stack : item.metaKey ? t(item.metaKey) : item.meta || '';
+    const meta = workIndex !== -1
+      ? item.stack
+      : item.metaKey
+      ? t(item.metaKey)
+      : (lang === 'zh' && item.metaZh ? item.metaZh : item.meta) || '';
     const summary = workIndex !== -1
       ? lang === 'zh'
         ? item.summaryZh
         : item.summaryEn
       : item.summaryKey
       ? t(item.summaryKey)
-      : '';
+      : (lang === 'zh' ? item.summaryZh : item.summaryEn) || '';
     return {
       raw: item,
       workIndex,
@@ -185,6 +189,7 @@ function getNormalizedItems(cat) {
       relatedLinks: item.relatedLinks || [],
       caseLinks: item.caseLinks || [],
       isColdChain: item.id === 'cold-chain',
+      wideCase: Boolean(item.wideCase),
     };
   });
 }
@@ -226,6 +231,10 @@ function renderCardHtml(
 ) {
   const linkAttrs = item.external ? ' target="_blank" rel="noopener"' : '';
   const bodyCopy = showSummary && item.summary ? item.summary : item.meta;
+  const metaNote =
+    showSummary && item.summary && item.meta && item.wideCase
+      ? `<p class="card-meta-note">${item.meta}</p>`
+      : '';
   const [title, caption] = badgeText ? item.title.split(' · ', 2) : [item.title];
   const heading = caption ? `${title}<small>${caption}</small>` : title;
   const posters = item.id === 'huanhui-ai' ? `
@@ -249,6 +258,7 @@ function renderCardHtml(
         </div>
         <h3><a href="${item.primaryUrl}"${linkAttrs}>${heading}${badgeText ? '' : ` <span aria-hidden="true">${action}</span>`}</a></h3>
         ${bodyCopy ? `<p class="card-desc">${bodyCopy}</p>` : ''}
+        ${metaNote}
         <div class="catalog-actions">${renderItemLinks(item, true)}</div>
       </div>
     </article>
@@ -358,7 +368,7 @@ function renderContinuousCurator() {
       const gridClass = isFilms ? 'curator-grid curator-film-grid' : 'curator-grid';
       const gridHtml = rest
         .map(item => {
-          const wide = item.isColdChain || item.relatedLinks.length > 0;
+          const wide = item.isColdChain || item.relatedLinks.length > 0 || item.wideCase;
           return renderCardHtml(item, `curator-card${wide ? ' is-wide-case' : ''}`, {
             showSummary: wide,
           });
@@ -717,7 +727,7 @@ function initScrollEngine() {
 
     const top = awardsSec.getBoundingClientRect().top;
     const nightMix = Math.max(0, Math.min(1, (vh * 0.72 - top) / (vh * 0.6)));
-    document.body.classList.toggle('is-night', top < vh * 0.58);
+    document.body.classList.toggle('is-night', top < vh * 0.35);
     shardPortal?.setScrollChoreography({ heroFrac, worksFrac: 0, dreamFrac: 0, awardsFrac: nightMix, nightMix });
     const section = ['contact', 'about', 'awards', 'work'].find(id =>
       document.getElementById(id).getBoundingClientRect().top <= vh * 0.32);
