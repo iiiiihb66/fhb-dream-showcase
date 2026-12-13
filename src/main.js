@@ -1005,6 +1005,18 @@ function initPointerEffects() {
   });
 
   document.addEventListener('pointerleave', () => cursor.classList.remove('is-visible'));
+
+  const updateTouchShard = (e) => {
+    if (inDream || !e.touches?.[0]) return;
+    const touch = e.touches[0];
+    const nx = (touch.clientX / window.innerWidth) * 2 - 1;
+    const ny = -(touch.clientY / window.innerHeight) * 2 + 1;
+    shardPortal?.setPointer(nx, ny);
+  };
+  const heroEl = $('#top');
+  heroEl?.addEventListener('touchstart', updateTouchShard, { passive: true });
+  heroEl?.addEventListener('touchmove', updateTouchShard, { passive: true });
+  heroEl?.addEventListener('touchend', () => shardPortal?.setPointer(0, 0), { passive: true });
   // A stationary pointer can leave an image when the page scrolls underneath.
   document.addEventListener('pointerout', e => {
     if (e.target.closest?.('.card-cover-link') && !e.relatedTarget?.closest?.('.card-cover-link')) {

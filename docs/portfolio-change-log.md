@@ -134,6 +134,14 @@ The user reviewed the local `codex/opal` study, asked to push it to a short prev
 - Polished `#work` light-token pinning & `is-night` scroll threshold (`top < vh * 0.35`), fixed single-line `#contact .contact-hello` in Chinese, balanced `#about` statement wrapping, and widened `.disc-list` alignment.
 - Publication status: Deployed to Cloudflare Pages on branch `opal` (commit `2ad6e2f`). Stable preview alias `https://opal.fhb-dream-showcase.pages.dev/` (immutable snapshot `https://920f296d.fhb-dream-showcase.pages.dev/`). `main` remains untouched at `66c5535`.
 
+### 2026-12-13 · Fix iOS certificate distortion and enable mobile 3D Opal motion on opal
+
+On iPhone Safari, the user reported that the two award certificate frames looked severely squished/clipped into a tilted corner and that the opening 3D sculpture looked static compared to desktop.
+
+- Root cause (certificates): `src/styles/main.css` used CSS `tan(atan2(100cqw, 1px))` inside `matrix3d(...)` to straighten photographed certificates at runtime, which Safari WebKit mis-evaluated on mobile. Permanently pre-rectified `public/assets/awards/nvidia-artist100.webp` (`1200×1600`) and `public/assets/awards/kan-tai-keung-certificate.webp` (`1168×1600`) using the exact inverse homography, updated `index.html` dimensions, and removed the CSS `tan(atan2(...))` `matrix3d` hack.
+- Mobile 3D motion & touch (`src/webgl/shardPortal.js`, `src/main.js`, `src/styles/opal.css`): adapted ribbon mesh density for compact screens, added `OES_standard_derivatives` fallback guard, boosted idle rotation and iridescent light sweep on touch/mobile viewports (still honoring `prefers-reduced-motion: reduce`), and wired passive touch listeners on `#top` so finger drag tilts the 3D sculpture.
+- Backup tag `preview-before-ios-fixes-2026-12-13` at `c991c56`. Pending updated Cloudflare Pages deploy on branch `opal`.
+
 ## Project map for the next AI
 
 - index.html contains the page structure, category controls, award section, cold-chain section, event photos, contact details, and game guide.

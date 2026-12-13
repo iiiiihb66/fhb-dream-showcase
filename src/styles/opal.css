@@ -99,6 +99,14 @@ body.in-dream .top-nav { visibility: hidden; }
   border-radius: 57% 43% 60% 40% / 57% 25% 75% 43%;
   mask: radial-gradient(ellipse at 40% 40%, transparent 16%, black 17%);
 }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-art.use-mark::after { animation: opalFallbackSpin 14s linear infinite; }
+}
+@keyframes opalFallbackSpin {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(180deg) scale(1.04); }
+  100% { transform: rotate(360deg) scale(1); }
+}
 .hero-stage { flex: 1; padding: clamp(36px, 5vw, 100px) 0; align-content: center; }
 .edition {
   display: flex; gap: 11px; align-items: center; color: var(--track);

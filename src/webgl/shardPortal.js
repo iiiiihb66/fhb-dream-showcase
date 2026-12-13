@@ -4,9 +4,9 @@ const TAU = Math.PI * 2;
 
 // A single strip with a rounded, asymmetric cross section. Its narrow edges
 // twist through the three crossings without a seam in either direction.
-function makeRibbon() {
-  const steps = 384;
-  const sides = 72;
+function makeRibbon(compact = false) {
+  const steps = compact ? 200 : 384;
+  const sides = compact ? 40 : 72;
   const points = [];
   const profile = [];
   const triangles = [];
@@ -174,17 +174,22 @@ export class ShardPortal {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
     this.renderer.setClearColor(0x000000, 0);
+    const gl = this.renderer.getContext();
+    if (!this.renderer.capabilities.isWebGL2 && !gl.getExtension('OES_standard_derivatives')) {
+      throw new Error('OES_standard_derivatives unsupported');
+    }
     this.scene = new THREE.Scene();
     this.camera = new THREE.OrthographicCamera(-4, 4, 4, -4, 0.1, 30);
     this.camera.position.z = 12;
     const material = new THREE.ShaderMaterial({
       vertexShader, fragmentShader, uniforms: { lightAngle: { value: 0 } },
     });
-    this.ribbon = new THREE.Mesh(makeRibbon(), material);
+    this.ribbon = new THREE.Mesh(makeRibbon(window.innerWidth <= 760), material);
     this.scene.add(this.ribbon);
     this.target = new THREE.Vector2();
     this.pointer = new THREE.Vector2();
     this.reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.isTouch = window.matchMedia('(hover: none)').matches || window.innerWidth <= 960;
     this.time = 0;
     this.scroll = 0;
     this.visible = true;
@@ -203,6 +208,7 @@ export class ShardPortal {
   }
 
   resize() {
+    this.isTouch = window.matchMedia('(hover: none)').matches || window.innerWidth <= 960;
     const { width, height } = this.canvas.getBoundingClientRect();
     if (width < 1 || height < 1) return;
     const aspect = width / height;
@@ -241,15 +247,22 @@ export class ShardPortal {
     const y = still ? 0 : this.pointer.y;
     const travel = still ? 0 : this.scroll;
     const intro = still ? 0 : Math.exp(-t * 3.35);
+    const rxAmp = this.isTouch ? 0.28 : 0.18;
+    const rxFreq = this.isTouch ? 0.72 : 0.52;
+    const ryAmp = this.isTouch ? 0.42 : 0.23;
+    const ryFreq = this.isTouch ? 0.56 : 0.38;
+    const rySpin = this.isTouch ? 0.28 : 0.08;
+    const rzSpin = this.isTouch ? 0.22 : 0.12;
     this.ribbon.rotation.set(
-      0.18 + Math.sin(t * 0.52) * 0.18 - y * 0.26 + travel * 0.4,
-      -0.23 + Math.sin(t * 0.38) * 0.23 + x * 0.32,
-      0.24 + t * 0.095 - intro * 0.28 - travel * 0.56
+      0.18 + Math.sin(t * rxFreq) * rxAmp - y * 0.32 + travel * 0.4,
+      -0.23 + Math.sin(t * ryFreq) * ryAmp + t * rySpin + x * 0.38,
+      0.24 + t * rzSpin - intro * 0.28 - travel * 0.56
     );
-    this.ribbon.position.y = 0.1 + 0.045 * Math.sin(t * 1.08);
-    const scale = 1 - intro * 0.065 + 0.009 * Math.sin(t * 0.91);
+    this.ribbon.position.y = 0.1 + 0.055 * Math.sin(t * 1.08);
+    const scale = 1 - intro * 0.065 + 0.012 * Math.sin(t * 0.91);
     this.ribbon.scale.setScalar(this.dive && !still ? scale * 1.035 : scale);
-    this.ribbon.material.uniforms.lightAngle.value = 0.34 * Math.sin(t * 0.55) + 0.44 * x;
+    this.ribbon.material.uniforms.lightAngle.value =
+      (this.isTouch ? 0.68 : 0.44) * Math.sin(t * (this.isTouch ? 0.85 : 0.6)) + 0.44 * x;
     this.renderer.render(this.scene, this.camera);
   }
 }
