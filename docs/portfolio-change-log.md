@@ -132,7 +132,7 @@ The user reviewed the local `codex/opal` study, asked to push it to a short prev
 - Branched `opal` from `codex/opal` (`560d141`), with backup tag `preview-before-opal-polish-2026-12-13` at `560d141`.
 - Added `tomorrow-children` (`明天的孩子 · WaytoAGI 三周年音乐会`) with official cover `public/assets/covers/mingtian-de-haizi.webp`, Bilibili link (`https://www.bilibili.com/video/BV1yMRTBaEZQ/`), and bilingual co-creation description as a wide spotlight card in AI Films (total works now 19, leaving the remaining 6 films in a balanced 3×2 grid).
 - Polished `#work` light-token pinning & `is-night` scroll threshold (`top < vh * 0.35`), fixed single-line `#contact .contact-hello` in Chinese, balanced `#about` statement wrapping, and widened `.disc-list` alignment.
-- Publication status: Pending deployment on branch `opal` (`https://opal.fhb-dream-showcase.pages.dev/`). `main` remains untouched at `66c5535`.
+- Publication status: Deployed to Cloudflare Pages on branch `opal` (commit `2ad6e2f`). Stable preview alias `https://opal.fhb-dream-showcase.pages.dev/` (immutable snapshot `https://920f296d.fhb-dream-showcase.pages.dev/`). `main` remains untouched at `66c5535`.
 
 ## Project map for the next AI
 
