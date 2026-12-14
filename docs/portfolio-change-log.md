@@ -1,11 +1,15 @@
 # Personal portfolio · change log and handoff
 
-Last updated: 2026-12-12  
+Last updated: 2026-12-14
+
 Project: iiiiihb66/fhb-dream-showcase
 
 This document carries the portfolio decisions and current release state between AI tools. The change dates below come from the user's messages and the repository history. A brief summarizes the user's stated reason. It does not imply that an unconfirmed work-history or project claim was independently verified.
 
 ## Current release state
+
+- [鲲游 · opening](http://127.0.0.1:4396/) and [work](http://127.0.0.1:4396/#work) run locally on `codex/tide`. The user requested local exploration only. Keep the branch and both new tags local until asked to publish.
+- The earlier [Opal preview](http://127.0.0.1:4394/?mode=a1-full#top) remains available on `opal` at `17f86ef`. Its last recorded public preview is [opal on Pages](https://opal.fhb-dream-showcase.pages.dev/).
 
 - Formal production site: https://fhb-dream-showcase.pages.dev/. Now promoted from `v2` (continuous full-open curator flow, code commit `ba798ed`) as of 2026-12-12.
 - Immutable snapshot of the latest production deployment: https://dc4c959c.fhb-dream-showcase.pages.dev/.
@@ -17,7 +21,7 @@ This document carries the portfolio decisions and current release state between 
 - Pre-v2 preview restore point: tag `preview-before-layout-v2-2026-12-12`, commit `53e6880`.
 - Earlier restore points: tag `preview-before-work-gallery-2026-12-12` (`2e3014b`), tag `production-before-cold-chain-archive-2026-12-10` (`15d1c29`).
 
-The production website and the new preview are separate deployments. A unique *.pages.dev deployment URL is an immutable snapshot. Share the stable alias when referring to the current preview.
+Production and previously published previews are separate deployments. The two 127.0.0.1 addresses require the local preview servers. A unique *.pages.dev deployment URL is an immutable snapshot. Share the stable alias when referring to the current preview.
 
 ## User's portfolio direction
 
@@ -112,12 +116,56 @@ After reviewing `v2` online, the user approved the version and asked to switch t
 - Kept `v2` and `codex/portfolio-cold-chain-archive` branches and their preview aliases intact.
 - Publication status: Live on formal production `https://fhb-dream-showcase.pages.dev/` (immutable snapshot `https://dc4c959c.fhb-dream-showcase.pages.dev/`).
 
+### 2026-12-13 · Opal motion study for the local full portfolio
+
+**User goal, 2026-12-12.** Give the afternoon `a1-full#work` version a much stronger first impression and more expressive animation. The user explicitly wants to review it locally before any cloud changes.
+
+**Design choices.** I kept the continuous four chapters and 18 projects. The work index uses a pointer-responsive line animation, the opening uses a reflective WebGL knot, and each chapter opens with a distinctive full-width spread. HuanHui AI lifts three product posters from its actual screenshot. Celadon Cloud Tower switches between its two original scenes on hover or focus. Key details and secondary links remain available, including all four Cold Chain design and handoff links. The smaller mobile navigation exposes all four categories together. The game still requires a click.
+
+**Local review.** Built the inlined page and checked the direct work link, chapter navigation, details dialog, language switching, cold-chain card and reduced motion in Chromium at desktop and simulated mobile sizes. The opening only requests WebGL when visible. The line animation and 3D object pause off screen. External sites and physical mobile devices were outside this review.
+
+**Version.** Local commit `Polish the continuous portfolio with a kinetic gallery and opal sculpture` (local tag `preview-opal-2026-12-13`) on `codex/opal`. The pre-edit backup tag `preview-before-opal-2026-12-12` points to `66c5535`. With a clean working tree, switching to `main` restores the afternoon version while it still points at that commit. To inspect the exact backup later use `git switch --detach preview-before-opal-2026-12-12`. Switch back with `git switch codex/opal`. The tracked `dist/index.html` is what the local server serves. Run `npm run preview` if port 4394 is idle. No cloud publication, push or merge.
+
+### 2026-12-13 · Add concert video and polish Opal preview on branch opal
+
+The user reviewed the local `codex/opal` study, asked to push it to a short preview URL before updating `main`, and requested adding their WaytoAGI 3rd Anniversary Concert video (`愿世界和平【明天的孩子】`, Bilibili `BV1yMRTBaEZQ`), noting accurately that they created the full-film music with AI assistance and participated in video production.
+
+- Branched `opal` from `codex/opal` (`560d141`), with backup tag `preview-before-opal-polish-2026-12-13` at `560d141`.
+- Added `tomorrow-children` (`明天的孩子 · WaytoAGI 三周年音乐会`) with official cover `public/assets/covers/mingtian-de-haizi.webp`, Bilibili link (`https://www.bilibili.com/video/BV1yMRTBaEZQ/`), and bilingual co-creation description as a wide spotlight card in AI Films (total works now 19, leaving the remaining 6 films in a balanced 3×2 grid).
+- Polished `#work` light-token pinning & `is-night` scroll threshold (`top < vh * 0.35`), fixed single-line `#contact .contact-hello` in Chinese, balanced `#about` statement wrapping, and widened `.disc-list` alignment.
+- Publication status: Deployed to Cloudflare Pages on branch `opal` (commit `2ad6e2f`). Stable preview alias `https://opal.fhb-dream-showcase.pages.dev/` (immutable snapshot `https://920f296d.fhb-dream-showcase.pages.dev/`). `main` remains untouched at `66c5535`.
+
+### 2026-12-13 · Fix iOS certificate distortion and enable mobile 3D Opal motion on opal
+
+On iPhone Safari, the user reported that the two award certificate frames looked severely squished/clipped into a tilted corner and that the opening 3D sculpture looked static compared to desktop.
+
+- Root cause (certificates): `src/styles/main.css` used CSS `tan(atan2(100cqw, 1px))` inside `matrix3d(...)` to straighten photographed certificates at runtime, which Safari WebKit mis-evaluated on mobile. Permanently pre-rectified `public/assets/awards/nvidia-artist100.webp` (`1200×1600`) and `public/assets/awards/kan-tai-keung-certificate.webp` (`1168×1600`) using the exact inverse homography, updated `index.html` dimensions, and removed the CSS `tan(atan2(...))` `matrix3d` hack.
+- Mobile 3D motion & touch (`src/webgl/shardPortal.js`, `src/main.js`, `src/styles/opal.css`): adapted ribbon mesh density for compact screens, added `OES_standard_derivatives` fallback guard, boosted idle rotation and iridescent light sweep on touch/mobile viewports (still honoring `prefers-reduced-motion: reduce`), and wired passive touch listeners on `#top` so finger drag tilts the 3D sculpture.
+- Backup tag `preview-before-ios-fixes-2026-12-13` at `c991c56`.
+- Publication status: Deployed to Cloudflare Pages on branch `opal` (code commit `466d918`). Stable preview alias `https://opal.fhb-dream-showcase.pages.dev/` (immutable snapshot `https://b7170ae0.fhb-dream-showcase.pages.dev/`). `main` remains untouched at `66c5535`.
+
+### 2026-12-14 · 鲲游 · An independent local portfolio
+
+**User goal** — Preserve the existing version and explore a wholly different design with expressive movement and 3D. Keep the experiment local. Earlier feedback called for the work to stand out and be easy to browse without entering a game.
+
+**Design decisions**
+
+- Turn “醒时造器，梦里造境” into a moving landscape with an original articulated 3D whale, a boat for scale, ink mountains, birds and rippling reflections. Viewers can shift from sunset to moonlight, hide the text or switch on a synthesized score. Audio starts off. There is no entrance prompt or automatic game.
+- A direct link and ordinary vertical scrolling lead to 19 works, with larger paired covers, sticky filters, a compact list and direct project links. Preserve the four cold-chain resources in the work gallery, the concert film and its attribution, award evidence, event photographs, bilingual copy and contact options. The optional game stays accessible on request.
+- Use separate portrait and desktop stills rendered from the scene for first paint and loss of WebGL support. Respect reduced motion and stop rendering the seascape out of view.
+
+**Version and recovery** — Independent worktree `codex/tide` based on `main` at `66c5535`. Brought across the latest Opal content, rectified certificate images and handoff history. Local commit `Build Kun, an interactive seascape and gallery for the portfolio` is identified by the tag `preview-tide-2026-12-14`. The pre-edit tag `preview-before-tide-2026-12-14` points to the preserved Opal commit `17f86ef`. To compare or revert to the old presentation, open [Opal](http://127.0.0.1:4394/) from the original checkout. No branch switch is required. No push, merge or deployment.
+
+**Reproduction and checks** — In the tide worktree, run `npm ci` for a fresh checkout, then `npm run build` and `npm run preview` for [port 4396](http://127.0.0.1:4396/). The tracked dist folder includes local image assets. The build passed with a size warning for the Three.js bundle. Local Chrome checks covered Chinese and English layouts from 320 to 1600 CSS pixels, category counts, project links, certificate viewing, scene controls, optional game entry and exit, and a simulated WebGL failure. Mobile checks used browser viewports. Physical iOS devices and third-party link availability were not tested in this pass.
+
 ## Project map for the next AI
 
-- index.html contains the page structure, category controls, award section, cold-chain section, event photos, contact details, and game guide.
+- index.html contains the page structure, scene controls, gallery filters, award section, event photos, contact details, and game guide.
 - src/data/fhbPortfolio.js contains bilingual copy, project and award data, external URLs, and category assignments.
 - src/main.js renders the categories, handles language selection and navigation, and manages the optional dream game.
-- src/styles/main.css contains the gallery and responsive layout.
+- src/styles/main.css contains the shared layout, awards and game styles. src/styles/tide.css styles the new opening, navigation, gallery and other sections.
+- src/webgl/tide.js orchestrates the opening. src/webgl/sea.js renders the landscape and water. src/webgl/whale.js builds and animates the whale. src/audio/tideScore.js synthesizes the optional soundscape.
+- public/assets/tide/ contains the responsive stills from the opening.
 - src/webgl/dreamWorld.js contains game movement, spawning, collection, and game-end behavior.
 - public/assets/ contains the portfolio's images.
 - dist/index.html is generated by npm run build and is included in the Pages deployment.
@@ -128,6 +176,6 @@ After reviewing `v2` online, the user approved the version and asked to switch t
 2. Preserve any local work. Before editing, create a new dated Git tag at the current preview commit using the existing preview-before-<change>-YYYY-MM-DD convention.
 3. Branch off `main` with a short preview branch (e.g. `v3`) for experimental edits; do not merge into `main` or deploy `--branch main` unless the user asks.
 4. For a website edit, run npm run build, inspect git diff --check, and review the affected mobile and desktop states before publishing.
-5. Record the user's reason and the implementation in this file in the same commit. Push the preview branch and backup tag. Deploy the branch to Cloudflare Pages only when the user has asked to publish the work. Report the stable alias, and distinguish it from the immutable deployment URL.
+5. Record the user's reason and the implementation in this file in the same commit. For a local-only experiment keep all commits and tags on the machine. Push the branch and tags only when authorized. Deploy the branch to Cloudflare Pages only when the user has asked to publish the work. Report the stable alias, and distinguish it from the immutable deployment URL.
 
 This is an independent preview workflow. It does not establish that the planned role-specific portfolios exist.

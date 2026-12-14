@@ -1,4 +1,12 @@
 import './styles/main.css';
+import './styles/tide.css';
+import { Ocean } from './webgl/tide.js';
+import { TideScore } from './audio/tideScore.js';
+const prefersStill = matchMedia('(prefers-reduced-motion: reduce)');
+const score = new TideScore();
+let ocean;
+let night = false;
+let immersive = false;
 import {
   PROFILE,
   DISCIPLINES,
@@ -9,7 +17,6 @@ import {
   I18N,
 } from './data/fhbPortfolio.js';
 import { DreamSoundEngine } from './audio/soundEngine.js';
-import { ShardPortal } from './webgl/shardPortal.js';
 import { DreamWorld } from './webgl/dreamWorld.js';
 
 const STORAGE_KEY = 'fhb:dream:v1:reclaimed';
@@ -28,8 +35,6 @@ function loadLang() {
 }
 
 let lang = loadLang();
-let activeSpyCategory = 'ui';
-let activeSpyCardId = '';
 let scrollUpdateFn = null;
 const t = (key) => I18N[lang]?.[key] || I18N.en[key] || key;
 
@@ -50,12 +55,13 @@ function saveReclaimed(arr) {
 
 let reclaimedState = loadReclaimed();
 let currentModalIdx = 0;
+let opener;
 let inDream = false;
 let toastTimer = null;
 
 const sound = new DreamSoundEngine();
-let shardPortal = null;
 let dreamWorld = null;
+let resumeScore = false;
 
 // ==================== RENDER WAKING CONTENT ====================
 function renderContent() {
@@ -150,14 +156,18 @@ function getNormalizedItems(cat) {
       : workIndex !== -1
       ? t('liveSite')
       : t('openLink');
-    const meta = workIndex !== -1 ? item.stack : item.metaKey ? t(item.metaKey) : item.meta || '';
+    const meta = workIndex !== -1
+      ? item.stack
+      : item.metaKey
+      ? t(item.metaKey)
+      : (lang === 'zh' && item.metaZh ? item.metaZh : item.meta) || '';
     const summary = workIndex !== -1
       ? lang === 'zh'
         ? item.summaryZh
         : item.summaryEn
       : item.summaryKey
       ? t(item.summaryKey)
-      : '';
+      : (lang === 'zh' ? item.summaryZh : item.summaryEn) || '';
     return {
       raw: item,
       workIndex,
@@ -174,14 +184,15 @@ function getNormalizedItems(cat) {
           : t('uiDesign'),
       meta,
       summary,
-      highlights: workIndex !== -1 && Array.isArray(item.highlights) ? item.highlights : [],
       cover: item.cover,
+      alternate: item.gallery?.[1],
       primaryUrl,
       primaryLabel,
       external,
       relatedLinks: item.relatedLinks || [],
       caseLinks: item.caseLinks || [],
       isColdChain: item.id === 'cold-chain',
+      wideCase: Boolean(item.wideCase),
     };
   });
 }
@@ -216,200 +227,135 @@ function renderItemLinks(item, includePrimary = true) {
   return parts.join('');
 }
 
-function renderCardHtml(
-  item,
-  extraClasses = '',
-  { showHighlights = false, showSummary = false, badgeText = '', eager = false } = {}
-) {
-  const linkAttrs = item.external ? ' target="_blank" rel="noopener"' : '';
-  const bodyCopy = showSummary && item.summary ? item.summary : item.meta;
-  const highlightsHtml =
-    showHighlights && item.highlights.length > 0
-      ? `<ul class="card-highlights">${item.highlights.map((h) => `<li>${h}</li>`).join('')}</ul>`
-      : '';
-  const badgeHtml = badgeText ? `<span class="curator-badge">${badgeText}</span>` : '';
+let section = 'all';
+let listView = false;
+const shortNames = {
+  zh: ['全部','AI 产品与 UX','设计与代码','游戏','AI 影像'],
+  en: ['All','AI & UX','Code','Games','AI Film'],
+};
+// The first spreads pair tools with the imagery or worlds I make with them.
+const sequence = [
+  'huanhui-ai', 'celadon-cloud-tower',
+  'films-1','used-car-a2a','satellite-gis',
+  'cold-chain','tomorrow-children',
+  'beef-platform','game-arcade',
+  'ui-3','ui-4','aurora-api-hub',
+  'films-3','fhbweb','films-4','films-5','films-6','films-7','films-8'
+];
+const reveal = new IntersectionObserver(records => {
+  for (const entry of records) {
+    if(!entry.isIntersecting) continue;
+    entry.target.classList.add('open');
+    reveal.unobserve(entry.target);
+  }
+}, { rootMargin: '0px 0px 25px' });
+
+function renderPlate(item, i, span) {
+  const action = item.external ? ' target="_blank" rel="noopener"' : '';
+  const title = item.title.split(' · ');
+  const [name, ...detail] = title;
+  const raised = item.id === 'huanhui-ai'
+    ? `<div class="prints" style="--ui:url('${item.cover}')" aria-hidden="true"><i></i><i></i><i></i></div>` : '';
+  const second = item.alternate ? `<img class="second" alt="" src="${item.alternate}" loading="lazy">` : '';
+  const text = item.isColdChain || item.wideCase ? item.summary : '';
+  const meta = item.cat==='films' || (!detail.length && item.workIndex===-1) ? item.meta : detail.join(' · ') || item.kicker;
   return `
-    <article class="catalog-card ${extraClasses}" id="${item.id}" data-card-id="${item.id}">
-      <a class="card-cover-link" href="${item.primaryUrl}"${linkAttrs}>
-        <div class="extra-thumb"><img src="${item.cover}" alt="${item.title}" loading="${eager ? 'eager' : 'lazy'}" /></div>
+    <article class="plate span-${span}" data-kind="${item.cat}" data-card-id="${item.id}" id="${item.id}" style="--delay:${(i%2)*.065}s">
+      <a class="cover" href="${item.primaryUrl}"${action}>
+        <div class="mount">
+          <img class="original" src="${item.cover}" alt="${item.title}" loading="${i < 2 ? 'eager':'lazy'}">
+          ${second}${raised}
+        </div>
+        <span class="lens" aria-hidden="true">${item.cat==='films' ? '▶':'↗'}</span>
       </a>
-      <div class="card-body">
-        <div class="card-kicker-row">
-          <span class="aw-label aw-dim">${item.num} · ${item.kicker}</span>
-          ${badgeHtml}
+      <div class="legend">
+        <span class="folio">${pad2(i+1)}</span>
+        <div class="caption">
+          <h3><a href="${item.primaryUrl}"${action}>${name}</a></h3>
+          <p class="descriptor">${meta}</p>
         </div>
-        <h3><a href="${item.primaryUrl}"${linkAttrs}>${item.title} <span aria-hidden="true">${item.external ? '↗' : '↓'}</span></a></h3>
-        ${bodyCopy ? `<p class="card-desc">${bodyCopy}</p>` : ''}
-        ${highlightsHtml}
-        <div class="catalog-actions">${renderItemLinks(item, true)}</div>
+        <span class="kind">${shortNames[lang][item.kind]}</span>
       </div>
-    </article>
-  `;
+      ${text ? `<p class="case-note">${text}</p>` : ''}
+      <div class="routes">${renderItemLinks(item)}</div>
+    </article>`;
 }
 
-function applyContinuousSpyDOM() {
-  const prevCat = $('.curator-nav-group.is-active')?.dataset.navGroup;
-  $$('#work-showcase .curator-nav-group').forEach((group) => {
-    const active = group.dataset.navGroup === activeSpyCategory;
-    group.classList.toggle('is-active', active);
-    const chBtn = $('.curator-chapter-btn', group);
-    if (chBtn) chBtn.setAttribute('aria-current', active ? 'true' : 'false');
-  });
-  $$('#work-showcase [data-jump-card]').forEach((btn) => {
-    btn.classList.toggle('is-active', btn.dataset.jumpCard === activeSpyCardId);
-  });
-  if (prevCat !== activeSpyCategory && window.innerWidth <= 960) {
-    const railNav = $('#work-showcase .curator-rail-nav');
-    const activeBtn = $('#work-showcase .curator-nav-group.is-active .curator-chapter-btn');
-    if (railNav && activeBtn) {
-      railNav.scrollTo({ left: Math.max(0, activeBtn.offsetLeft - 14), behavior: 'smooth' });
-    }
-  }
-}
-
-function updateContinuousScrollSpy() {
-  const chapters = $$('#work-showcase .curator-chapter');
-  if (chapters.length === 0) return;
-  const vh = window.innerHeight || 900;
-  const readingLine = vh * 0.36;
-
-  let currentCat = chapters[0].dataset.chapter;
-  for (const ch of chapters) {
-    if (ch.getBoundingClientRect().top <= readingLine) {
-      currentCat = ch.dataset.chapter;
-    }
-  }
-  activeSpyCategory = currentCat;
-
-  const activeChapter = $(`#work-showcase #chapter-${currentCat}`);
-  const cards = activeChapter ? $$('[data-card-id]', activeChapter) : [];
-  if (cards.length > 0) {
-    let currentCard = cards[0].dataset.cardId;
-    for (const card of cards) {
-      if (card.getBoundingClientRect().top <= vh * 0.44) {
-        currentCard = card.dataset.cardId;
-      }
-    }
-    activeSpyCardId = currentCard;
-  }
-  applyContinuousSpyDOM();
-}
-
-function renderContinuousCurator() {
-  const chaptersData = CATEGORY_DEFS.map((def, idx) => ({
-    ...def,
-    chapterNum: pad2(idx + 1),
-    items: getNormalizedItems(def.id),
-  }));
-
-  const railNavHtml = chaptersData
-    .map(({ id, copyKey, chapterNum, items }) => {
-      const isAct = id === activeSpyCategory;
-      const subItemsHtml = items
-        .map(
-          (item) => `
-            <li>
-              <button type="button" class="curator-jump${item.id === activeSpyCardId ? ' is-active' : ''}" data-jump-card="${item.id}">
-                <span class="cj-num">${item.num}</span>
-                <span class="cj-title">${item.title}</span>
-              </button>
-            </li>
-          `
-        )
-        .join('');
-      return `
-        <div class="curator-nav-group${isAct ? ' is-active' : ''}" data-nav-group="${id}">
-          <button type="button" class="curator-filter-btn curator-chapter-btn" data-jump-chapter="${id}" aria-current="${isAct ? 'true' : 'false'}">
-            <span class="cf-name"><em class="cf-num">${chapterNum}</em> ${t(copyKey)}</span>
-            <span class="catalog-filter-count">${items.length}</span>
-          </button>
-          <ol class="curator-sublist">${subItemsHtml}</ol>
-        </div>
-      `;
-    })
-    .join('');
-
-  const chaptersHtml = chaptersData
-    .map(({ id, copyKey, chapterNum, items }) => {
-      const [featured, ...rest] = items;
-      const isFilms = id === 'films';
-
-      const featuredHtml = featured
-        ? renderCardHtml(featured, 'curator-feature', {
-            showHighlights: true,
-            showSummary: true,
-            badgeText: t('featuredTag'),
-            eager: true,
-          })
-        : '';
-
-      const gridClass = isFilms ? 'curator-grid curator-film-grid' : 'curator-grid';
-      const gridHtml = rest
-        .map((item) =>
-          renderCardHtml(item, `curator-card${item.isColdChain ? ' is-wide-case' : ''}`, {
-            showSummary: item.isColdChain,
-          })
-        )
-        .join('');
-
-      return `
-        <section class="curator-chapter" id="chapter-${id}" data-chapter="${id}">
-          <header class="curator-chapter-head">
-            <span class="aw-label aw-dim">${chapterNum} / 04</span>
-            <h3>${t(copyKey)}</h3>
-            <span class="curator-chapter-count aw-label">${items.length}</span>
-          </header>
-          ${featuredHtml}
-          ${rest.length > 0 ? `<div class="${gridClass}">${gridHtml}</div>` : ''}
-          ${id === 'games' ? '<div id="dream-slot"></div>' : ''}
-        </section>
-      `;
-    })
-    .join('');
-
-  return `
-    <div class="curator-shell">
-      <aside class="curator-rail" aria-label="${t('categoriesLabel')}">
-        <div class="curator-rail-block">
-          <span class="aw-label aw-dim curator-rail-label">${t('categoriesLabel')}</span>
-          <div class="curator-rail-nav">${railNavHtml}</div>
-        </div>
-        <a class="aw-u aw-label curator-awards-jump" href="#awards">${t('seeAwards')}</a>
-      </aside>
-      <div class="curator-main curator-flow-main">${chaptersHtml}</div>
-    </div>
-  `;
-}
-
-function renderCatalog() {
-  const workSec = $('#work');
-  // Preserve the live #dream node before replacing #work-showcase markup.
-  const dreamEl = $('#dream');
-  if (dreamEl && dreamEl.parentElement !== workSec) {
-    workSec.appendChild(dreamEl);
-  }
-
-  $('#work-showcase').innerHTML = renderContinuousCurator();
-  const slot = $('#dream-slot');
-  if (dreamEl && slot) {
-    slot.appendChild(dreamEl);
-    dreamEl.hidden = false;
-  }
-
-  updateContinuousScrollSpy();
+function renderCatalog(){
+  const grid = $('#work-showcase');
+  for(const el of grid.children)reveal.unobserve(el);
+  const all = CATEGORY_DEFS.flatMap(({id}, index) =>
+    getNormalizedItems(id).map(item=>({...item,cat:id,kind:index+1})));
+  const rank = item => sequence.includes(item.id) ? sequence.indexOf(item.id) : 99;
+  const visible = section==='all'
+    ? all.sort((a,b)=>rank(a)-rank(b))
+    : all.filter(item=>item.cat===section);
+  const spans = { all:[7,5,4,4,4,6,6,5,7,4,4,4,6,6,6,6,4,4,4], films:[7,5], ui:[7,5,6,6,7,5], code:[6,6,12], games:[6,6] };
+  const ids=['all',...CATEGORY_DEFS.map(c=>c.id)];
+  $('#work-total').textContent='('+pad2(visible.length)+')';
+  $('#categories').setAttribute('aria-label',t('categoriesLabel'));
+  $('#categories').innerHTML=ids.map((id,i)=>`
+    <button type="button" data-section="${id}" aria-pressed="${section===id}">
+      ${shortNames[lang][i]}<sup>${pad2(i===0?all.length:catalogItems[id].length)}</sup>
+    </button>`).join('');
+  grid.innerHTML = visible.map((item,i) => renderPlate(item,i,spans[section][i] || 4)).join('');
+  $('#dream').hidden = !['all','games'].includes(section);
+  for(const el of grid.children) reveal.observe(el);
   scrollUpdateFn?.();
 }
 
-function followCatalogHash() {
-  const hash = location.hash;
-  const next = catalogRoutes[hash];
-  if (!next) return;
-  const target =
-    hash === '#dream' || hash === '#cold-chain'
-      ? $(hash)
-      : $(`#chapter-${next}`) || $('#work');
-  (target || $('#work')).scrollIntoView();
+function switchSection(id, jump) {
+  const focus = document.activeElement.matches('[data-section]');
+  if (id!==section) {
+    section=id;
+    renderCatalog();
+    if(focus) $('[data-section="'+section+'"]').focus({preventScroll:true});
+  }
+  if(jump) $('#work').scrollIntoView({behavior:'instant'});
 }
+
+function followCatalogHash(){
+  const hash = location.hash;
+  const next = hash==='#work' ? 'all' : catalogRoutes[hash];
+  if(!next)return;
+  switchSection(next, false);
+  const target = hash==='#dream'||hash==='#cold-chain' ? $(hash) : $('#work');
+  target?.scrollIntoView({behavior:'instant'});
+}
+
+function setupGallery() {
+  $('#categories').addEventListener('click', e=>{
+    const btn=e.target.closest('[data-section]');
+    if (!btn) return;
+    const id=btn.dataset.section;
+    score.chime(['all','ui','code','games','films'].indexOf(id));
+    history.replaceState(null,'',id==='all'?'#work':'#work-'+id);
+    switchSection(id,true);
+  });
+  function changeView(compact){
+    if(listView===compact)return;
+    listView=compact;
+    $('#gallery-view').setAttribute('aria-pressed',String(!compact));
+    $('#list-view').setAttribute('aria-pressed',String(compact));
+    $('#work-showcase').classList.toggle('index-mode',compact);
+    if(!prefersStill.matches) $('#work-showcase').animate([{opacity:.22,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:520,easing:'cubic-bezier(.2,.7,.2,1)'});
+    score.chime(compact?2:0);
+  }
+  $('#gallery-view').onclick=()=>changeView(false);
+  $('#list-view').onclick=()=>changeView(true);
+  $('#work-showcase').addEventListener('pointermove',e=>{
+    const link=e.target.closest('.cover');
+    if(!link||listView||e.pointerType!=='mouse'||prefersStill.matches)return;
+    const b=link.getBoundingClientRect();
+    const x=(e.clientX-b.left)/b.width, y=(e.clientY-b.top)/b.height;
+    link.style.setProperty('--rx',(y-.5)*-11+'deg');
+    link.style.setProperty('--ry',(x-.5)*14+'deg');
+    link.style.setProperty('--mx',x*100+'%');
+    link.style.setProperty('--my',y*100+'%');
+  });
+  $$('.event-photos figure,.award-photos figure,.award-feature-pair article,.award-year-group,.about-statement,.contact-hello').forEach(el=>reveal.observe(el));
+}
+
 
 function updateFlightGuide() {
   const complete = reclaimedState.every(Boolean);
@@ -458,30 +404,15 @@ function applyLanguage() {
   const dreamLangBtn = $('#dream-lang-btn');
   if (dreamLangBtn) dreamLangBtn.textContent = btnLabel;
 
-  // Top nav
-  const navBrandName = $('.nav-brand span:nth-child(2)');
-  if (navBrandName) navBrandName.textContent = t('brandName');
-  const navLinks = $$('.nav-links a');
-  if (navLinks[0]) navLinks[0].textContent = t('navWork');
-  if (navLinks[1]) navLinks[1].textContent = t('navAbout');
-
-  const navCity = $('.nav-clock .aw-dim');
-  if (navCity) navCity.textContent = t('navCity');
-  const navContact = $('#nav-contact');
-  if (navContact) navContact.textContent = t('navContact');
-
-  // Preloader & Hero
-  const preSub = $('.preloader-sub');
-  if (preSub) preSub.textContent = t('preloaderSub');
-  const hLine1 = $('.hero-line:first-child span');
-  if (hLine1) hLine1.textContent = t('heroLine1');
-  const hLine2 = $('.hero-line-2 span');
-  if (hLine2) hLine2.innerHTML = `${t('heroLine2Pre')}<em>${t('heroLine2Em')}</em>`;
-  const hZh = $('.hero-zh');
-  if (hZh) hZh.textContent = t('heroSub');
-  const hmRole = $$('.hm-role span');
-  if (hmRole[0]) hmRole[0].textContent = t('heroRole1');
-  if (hmRole[1]) hmRole[1].textContent = t('heroRole2');
+  navLangBtn.textContent = lang === 'zh' ? 'EN' : '中';
+  updateSceneControls();
+  $('#nav-contact').setAttribute('aria-label', t('navContact'));
+  $('.scroll-mark').setAttribute('aria-label',t('explore'));
+  $('#gallery-view').setAttribute('aria-label', t('gallery'));
+  $('#list-view').setAttribute('aria-label', t('list'));
+  $('#mm-close').textContent = lang==='zh'?'关闭 ×':'Close ×';
+  $('#mm-next').textContent = lang==='zh'?'下一个 →':'Next →';
+  $('#mm-prev').textContent = lang==='zh'?'← 上一个':'← Prev';
   // (01) About
   const aboutHead = $$('#about .sec-head span');
   if (aboutHead[0]) aboutHead[0].textContent = t('aboutHead');
@@ -538,56 +469,49 @@ function applyLanguage() {
 }
 
 function toggleLanguage() {
+  // Keep the same chapter or project underneath the sticky header when copy reflows.
+  const readingY = window.innerHeight * .3;
+  const landmark = $$('main > section[id], [data-chapter], [data-card-id], #dream')
+    .filter(el => !el.hidden && el.getBoundingClientRect().top <= readingY).at(-1);
+  const previousTop = landmark?.getBoundingClientRect().top;
   lang = lang === 'en' ? 'zh' : 'en';
   try { localStorage.setItem(LANG_KEY, lang); } catch {}
-  sound.playClick();
+  score.chime(2);
   applyLanguage();
+  if (!inDream && landmark) {
+    const replacement = document.getElementById(landmark.id);
+    window.scrollBy({ top: replacement.getBoundingClientRect().top - previousTop, behavior: 'instant' });
+    scrollUpdateFn?.();
+  }
 }
 
-// ==================== LIVE BEIJING CLOCK ====================
-function startClock() {
-  const el = $('#live-clock');
-  const fmt = new Intl.DateTimeFormat('en-GB', {
-    timeZone: PROFILE.timezone,
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  });
-  const tick = () => {
-    el.textContent = fmt.format(new Date());
-  };
-  tick();
-  setInterval(tick, 1000);
-}
-
-// ==================== SOUND CONTROLS ====================
 function syncSoundUI() {
-  const on = sound.enabled;
-  const navBtn = $('#btn-sound');
-  if (navBtn) navBtn.setAttribute('aria-pressed', String(on));
-  const navLbl = $('#sound-label');
-  if (navLbl) navLbl.textContent = on ? t('soundOn') : t('soundOff');
-  const dreamBtn = $('#dream-sound-btn');
-  if (dreamBtn) dreamBtn.textContent = on ? t('soundOn') : t('soundOff');
+  $('#stop-audio').hidden = !score.enabled;
+  $('#btn-sound').setAttribute('aria-pressed', String(score.enabled));
+  $('#sound-label').textContent = score.enabled ? t('soundOn') : t('soundOff');
+  $('#dream-sound-btn').textContent = sound.enabled ? t('soundOn') : t('soundOff');
 }
-
-function toggleSound() {
-  sound.toggle();
+function toggleSound(){
+  if (inDream) sound.toggle();
+  else score.set(!score.enabled);
   syncSoundUI();
-  if (sound.enabled) sound.playClick();
 }
 
-// ==================== PRELOADER ====================
-function initPreloader() {
-  const preloader = $('#preloader');
-  preloader.classList.add('is-done');
-  document.body.classList.remove('is-locked');
-  document.body.classList.add('is-entered');
-  shardPortal?.setEntered(true);
+function updateSceneControls() {
+  document.body.classList.toggle('moonlit',night);
+  document.body.classList.toggle('immersive',immersive);
+  $('#nav-contact').setAttribute('aria-label',t('navContact'));
+  $('#tonight').setAttribute('aria-pressed',String(night));
+  $('#tonight span').textContent = t(night?'daylight':'night');
+  const label=t(immersive?'exitArt':'immersive');
+  $('#view-scene').setAttribute('aria-pressed',String(immersive));
+  $('#view-scene').setAttribute('aria-label',label);
+  $('#view-scene').title=label;
+  $('.invitation').inert=immersive;
+  $('#top-nav').inert=immersive;
+  ocean?.setImmersive(immersive);
 }
 
-// ==================== MEMORY MODAL ====================
 function getModalGroupForWork(work) {
   if (inDream) return DREAM_MEMORIES;
   for (const def of CATEGORY_DEFS) {
@@ -604,7 +528,8 @@ function openMemoryModal(idx) {
   const group = getModalGroupForWork(work);
   const canStep = group.length > 1;
   $('#mm-prev').hidden = $('#mm-next').hidden = !canStep;
-  sound.playClick();
+  if(inDream) sound.playClick();
+  else score.chime(idx);
 
   $('#mm-index').textContent = `${work.number} — ${work.type.toUpperCase()}`;
   $('#mm-title').textContent = lang === 'zh' ? work.titleZh : work.title;
@@ -646,14 +571,24 @@ function openMemoryModal(idx) {
   }
 
   const modal = $('#memory-modal');
+  if(!modal.classList.contains('is-open'))opener=document.activeElement;
   modal.classList.add('is-open');
+  $('.mm-sheet').scrollTop=0;
+  $('#waking-root').inert=true;
+  $('#top-nav').inert=true;
+  $('#dream-layer').inert=true;
   modal.setAttribute('aria-hidden', 'false');
+  $('#mm-close').focus({preventScroll:true});
   if (inDream && dreamWorld) dreamWorld.setPlaying(false);
 }
 
 function closeMemoryModal() {
   const modal = $('#memory-modal');
   if (!modal.classList.contains('is-open')) return;
+  $('#waking-root').inert=false;
+  $('#top-nav').inert=false;
+  $('#dream-layer').inert=false;
+  opener?.focus({preventScroll:true});
   modal.classList.remove('is-open');
   modal.setAttribute('aria-hidden', 'true');
   if (inDream && dreamWorld && $('#dream-guide').classList.contains('is-hidden')) {
@@ -663,39 +598,28 @@ function closeMemoryModal() {
 
 // ==================== SCROLL CHOREOGRAPHY ====================
 function initScrollEngine() {
-  const awardsSec = $('#awards');
-
-  // Blur-frost reveal observer
-  const io = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('in');
-          io.unobserve(entry.target);
-        }
-      }
-    },
-    { threshold: 0.14 }
-  );
-  $$('[data-rv]').forEach((el) => io.observe(el));
-
-  function onScroll() {
+  let currentNav;
+  function onScroll(){
     if (inDream) return;
-    const vh = window.innerHeight || 900;
-    const sy = window.scrollY;
-
-
-    // Hero -> About progress & past-hero layering switch
-    const heroFrac = Math.max(0, Math.min(1, sy / (vh * 1.4)));
-    document.body.classList.toggle('past-hero', sy > vh * 0.48);
-
-    const top = awardsSec.getBoundingClientRect().top;
-    const nightMix = Math.max(0, Math.min(1, (vh * 0.72 - top) / (vh * 0.6)));
-    document.body.classList.toggle('is-night', top < vh * 0.58);
-    shardPortal?.setScrollChoreography({ heroFrac, worksFrac: 0, dreamFrac: 0, awardsFrac: nightMix, nightMix });
-    updateContinuousScrollSpy();
+    const y = window.scrollY;
+    const vh = window.innerHeight;
+    const fraction = Math.min(1,y/$('#top').clientHeight);
+    if(immersive && y>24){
+      immersive=false;
+      updateSceneControls();
+    }
+    ocean?.setScrollChoreography({heroFrac:fraction});
+    document.body.classList.toggle('past-hero', y>60);
+    $('.invitation').style.setProperty('--move',prefersStill.matches?0:fraction);
+    const nav = ['contact','about','events','awards','work'].find(id =>
+      document.getElementById(id).getBoundingClientRect().top <= vh*.33);
+    if (currentNav===nav)return;
+    currentNav=nav;
+    $$('.nav-links a,#nav-contact').forEach(a=>{
+      if(a.hash==='#'+nav) a.setAttribute('aria-current','location');
+      else a.removeAttribute('aria-current');
+    });
   }
-
   scrollUpdateFn = onScroll;
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll);
@@ -728,6 +652,11 @@ function enterDreamMode(withDive = true) {
   }
   notice.textContent = '';
   inDream = true;
+  resumeScore = score.enabled;
+  score.set(false);
+  sound.setMode('dream');
+  sound.enable(resumeScore);
+  syncSoundUI();
   closeMemoryModal();
   sound.stopCharge();
   sound.playPortalDive(true);
@@ -737,16 +666,13 @@ function enterDreamMode(withDive = true) {
   veilText.textContent = 'Falling asleep…';
 
   if (withDive) {
-    shardPortal?.setDive(true);
     veil.classList.add('is-active');
   }
 
   const delay = withDive ? 560 : 50;
   setTimeout(() => {
     document.body.classList.add('in-dream');
-    shardPortal?.setPaused(true);
-    shardPortal?.setDive(false);
-    sound.setMode('dream');
+    ocean?.setPaused(true);
 
     const layer = $('#dream-layer');
     layer.classList.add('is-active');
@@ -779,8 +705,10 @@ function wakeUpFromDream() {
     layer.classList.remove('is-active');
     layer.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('in-dream');
-    shardPortal?.setPaused(false);
-    sound.setMode('waking');
+    ocean?.setPaused(false);
+    sound.enable(false);
+    score.set(resumeScore);
+    syncSoundUI();
     renderDreamStatusUI();
 
     if (window.location.hash === '#dream-mode') {
@@ -874,6 +802,7 @@ function initDreamBindings() {
   const dCanvas = $('#dream-canvas');
   dCanvas.addEventListener('pointermove', (e) => {
     if (!inDream) return;
+    if (e.pointerType !== 'mouse') return;
     const nx = (e.clientX / window.innerWidth) * 2 - 1;
     const ny = -(e.clientY / window.innerHeight) * 2 + 1;
     dreamWorld.setPointerNDC(nx, ny);
@@ -882,6 +811,7 @@ function initDreamBindings() {
   });
   dCanvas.addEventListener('pointerdown', (e) => {
     if (!inDream) return;
+    if (e.pointerType !== 'mouse') return;
     const nx = (e.clientX / window.innerWidth) * 2 - 1;
     const ny = -(e.clientY / window.innerHeight) * 2 + 1;
     dreamWorld.setPointerNDC(nx, ny);
@@ -926,71 +856,6 @@ function initDreamBindings() {
   });
 }
 
-// ==================== CUSTOM CURSOR & CARD TILT ====================
-function initPointerEffects() {
-  const cursor = $('#custom-cursor');
-  const pill = $('.cursor-pill', cursor);
-  let cx = -100, cy = -100, tx = -100, ty = -100;
-
-  window.addEventListener('pointermove', (e) => {
-    tx = e.clientX;
-    ty = e.clientY;
-    cursor.classList.toggle('is-visible', !inDream);
-
-    const nx = (e.clientX / window.innerWidth) * 2 - 1;
-    const ny = -(e.clientY / window.innerHeight) * 2 + 1;
-    shardPortal?.setPointer(nx, ny);
-
-    const target = e.target.closest?.('[data-cursor]');
-    const label = target?.dataset.cursor || '';
-
-
-    if (label) {
-      pill.textContent = label;
-      cursor.classList.add('has-label');
-    } else {
-      cursor.classList.remove('has-label');
-    }
-  });
-
-  // Subtle tactile audio hover cue on interactive elements
-  let lastHoverEl = null;
-  document.addEventListener('pointerover', (e) => {
-    const el = e.target.closest?.('[data-cursor], .disc-item, .award-row');
-    if (el && el !== lastHoverEl) {
-      lastHoverEl = el;
-      sound.playHover();
-    }
-  });
-
-  // Subtle 3D tilt on work plates
-  document.addEventListener('pointermove', (e) => {
-    const plate = e.target.closest?.('[data-tilt]');
-    if (!plate) return;
-    const r = plate.getBoundingClientRect();
-    const px = (e.clientX - r.left) / r.width - 0.5;
-    const py = (e.clientY - r.top) / r.height - 0.5;
-    plate.style.transform = `rotateY(${px * 9}deg) rotateX(${-py * 7}deg) scale(1.015)`;
-  });
-  document.addEventListener(
-    'pointerout',
-    (e) => {
-      const plate = e.target.closest?.('[data-tilt]');
-      if (plate && !plate.contains(e.relatedTarget)) {
-        plate.style.transform = '';
-      }
-    },
-    true
-  );
-
-  return function tickCursor() {
-    cx += (tx - cx) * 0.18;
-    cy += (ty - cy) * 0.18;
-    cursor.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
-  };
-}
-
-// ==================== GLOBAL CLICK & UI EVENTS ====================
 function bindUIEvents() {
   const launcherLink = $('#footer-launcher-link');
   if (launcherLink) {
@@ -998,6 +863,7 @@ function bindUIEvents() {
   }
   $('#btn-lang').addEventListener('click', toggleLanguage);
   $('#dream-lang-btn').addEventListener('click', toggleLanguage);
+  $('#stop-audio').addEventListener('click',toggleSound);
   $('#btn-sound').addEventListener('click', toggleSound);
   $('#enter-dream-cta').addEventListener('click', () => enterDreamMode(true));
 
@@ -1016,21 +882,6 @@ function bindUIEvents() {
   });
 
   $('#work').addEventListener('click', (e) => {
-    const chapterBtn = e.target.closest('[data-jump-chapter]');
-    if (chapterBtn) {
-      const target = document.getElementById(`chapter-${chapterBtn.dataset.jumpChapter}`);
-      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      sound.playClick();
-      return;
-    }
-
-    const jumpBtn = e.target.closest('[data-jump-card]');
-    if (jumpBtn) {
-      const target = document.getElementById(jumpBtn.dataset.jumpCard);
-      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      return;
-    }
-
     const trigger = e.target.closest('[data-open-work]');
     if (trigger) {
       openMemoryModal(Number(trigger.dataset.openWork));
@@ -1038,6 +889,18 @@ function bindUIEvents() {
   });
 
   window.addEventListener('hashchange', followCatalogHash);
+  // Native scrolling remains free. Animate only an explicit trip from the opening to the gallery.
+  for(const link of $$('a[href="#work"]')) {
+    link.addEventListener('click',e=>{
+      if(e.ctrlKey||e.shiftKey||e.metaKey||e.altKey||e.defaultPrevented)return;
+      e.preventDefault();
+      if(location.hash!=='#work') history.pushState(null,'','#work');
+      switchSection('all',false);
+      score.chime(4);
+      $('#work').scrollIntoView({behavior:prefersStill.matches?'instant':'smooth'});
+      $('#work').focus({preventScroll:true});
+    });
+  }
 
   function stepProject(step) {
     const current = SELECTED_WORKS[currentModalIdx];
@@ -1055,7 +918,10 @@ function bindUIEvents() {
     stepProject(1);
   });
   window.addEventListener('keydown', (e) => {
+    if (!$('#memory-modal').classList.contains('is-open')) return;
     if (!inDream && e.key === 'Escape') closeMemoryModal();
+    if (!$('#mm-next').hidden && e.key === 'ArrowRight') stepProject(1);
+    if (!$('#mm-prev').hidden && e.key === 'ArrowLeft') stepProject(-1);
   });
 
 }
@@ -1063,33 +929,52 @@ function bindUIEvents() {
 // ==================== BOOT ====================
 function boot() {
   applyLanguage();
-  startClock();
   bindUIEvents();
-
+  setupGallery();
+  window.addEventListener('resize',()=>dreamWorld?.resize());
   initScrollEngine();
   followCatalogHash();
-  const tickCursor = initPointerEffects();
-  initPreloader();
-
-  try {
-    shardPortal = new ShardPortal($('#shard-canvas'));
-    if (document.body.classList.contains('is-entered')) shardPortal.setEntered(true);
-  } catch (error) {
-    console.warn('The decorative 3D portal could not initialize.', error);
-  }
-
-  window.addEventListener('resize', () => {
-    shardPortal?.resize();
-    dreamWorld?.resize();
+  score.setDay(1);
+  $('#tonight').onclick=()=>{
+    night=!night;
+    updateSceneControls();
+    ocean?.setNight(night);
+    score.setDay(night?0:1);
+    score.chime(night?3:1);
+  };
+  $('#view-scene').onclick=()=>{
+    immersive=!immersive;
+    if(immersive)window.scrollTo({top:0,behavior:'instant'});
+    updateSceneControls();
+  };
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && immersive){ immersive=false; updateSceneControls(); }
   });
 
-  // Unified RAF loop
-  function frame() {
-    tickCursor();
-    if (!inDream) {
-      shardPortal?.update();
-    } else {
-      dreamWorld?.update();
+  const intro = new IntersectionObserver(([entry])=>{
+    if(!entry.isIntersecting) return;
+    intro.disconnect();
+    try {
+      ocean=new Ocean($('#ocean'),$('#lanterns'));
+      ocean.setNight(night);
+      ocean.setImmersive(immersive);
+      scrollUpdateFn();
+    } catch(err){
+      $('#top').classList.add('static-art');
+      console.warn('Ocean unavailable',err);
+    }
+  },{rootMargin:'-74px 0px 0px 0px'});
+  intro.observe($('#top'));
+
+  function frame(){
+    if(inDream) dreamWorld?.update();
+    else if(ocean) {
+      try { ocean.update(); }
+      catch(error) {
+        $('#top').classList.add('static-art');
+        ocean=null;
+        console.warn('Using the static ocean',error);
+      }
     }
     requestAnimationFrame(frame);
   }
