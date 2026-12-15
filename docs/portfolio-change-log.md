@@ -1,6 +1,6 @@
 # Personal portfolio · change log and handoff
 
-Last updated: 2026-12-14
+Last updated: 2026-12-15
 
 Project: iiiiihb66/fhb-dream-showcase
 
@@ -8,7 +8,7 @@ This document carries the portfolio decisions and current release state between 
 
 ## Current release state
 
-- [鲲游 · opening](http://127.0.0.1:4396/) and [work](http://127.0.0.1:4396/#work) run locally on `codex/tide`. The user requested local exploration only. Keep the branch and both new tags local until asked to publish.
+- 《鲲游》 preview alias: https://kunyou.fhb-dream-showcase.pages.dev/ (branch `kunyou`, branched from `codex/tide` code commit `b7f9839`; immutable snapshot `https://eadbdbbf.fhb-dream-showcase.pages.dev/`). Local preview remains available at [鲲游 · opening](http://127.0.0.1:4396/) and [work](http://127.0.0.1:4396/#work).
 - The earlier [Opal preview](http://127.0.0.1:4394/?mode=a1-full#top) remains available on `opal` at `17f86ef`. Its last recorded public preview is [opal on Pages](https://opal.fhb-dream-showcase.pages.dev/).
 
 - Formal production site: https://fhb-dream-showcase.pages.dev/. Now promoted from `v2` (continuous full-open curator flow, code commit `ba798ed`) as of 2026-12-12.
@@ -157,6 +157,15 @@ On iPhone Safari, the user reported that the two award certificate frames looked
 **Version and recovery** — Independent worktree `codex/tide` based on `main` at `66c5535`. Brought across the latest Opal content, rectified certificate images and handoff history. Local commit `Build Kun, an interactive seascape and gallery for the portfolio` is identified by the tag `preview-tide-2026-12-14`. The pre-edit tag `preview-before-tide-2026-12-14` points to the preserved Opal commit `17f86ef`. To compare or revert to the old presentation, open [Opal](http://127.0.0.1:4394/) from the original checkout. No branch switch is required. No push, merge or deployment.
 
 **Reproduction and checks** — In the tide worktree, run `npm ci` for a fresh checkout, then `npm run build` and `npm run preview` for [port 4396](http://127.0.0.1:4396/). The tracked dist folder includes local image assets. The build passed with a size warning for the Three.js bundle. Local Chrome checks covered Chinese and English layouts from 320 to 1600 CSS pixels, category counts, project links, certificate viewing, scene controls, optional game entry and exit, and a simulated WebGL failure. Mobile checks used browser viewports. Physical iOS devices and third-party link availability were not tested in this pass.
+
+### 2026-12-15 · Publish 鲲游 preview to kunyou.fhb-dream-showcase.pages.dev
+
+The user asked to assign a new independent address to the Codex-built 《鲲游》 preview and deploy it online.
+
+- Branched `kunyou` directly from `codex/tide` (`b7f9839`) without altering existing application code.
+- Deployed `dist/` to Cloudflare Pages project `fhb-dream-showcase` on `--branch kunyou`, verified HTTP 200 on the index document, immutable snapshot, and `/assets/tide/evening.jpg`.
+- Pushed branch `kunyou` and tags `preview-before-tide-2026-12-14` (`17f86ef`) and `preview-tide-2026-12-14` (`b7f9839`) to GitHub `origin`.
+- Publication status: Stable preview alias `https://kunyou.fhb-dream-showcase.pages.dev/` (immutable snapshot `https://eadbdbbf.fhb-dream-showcase.pages.dev/`). Formal production (`https://fhb-dream-showcase.pages.dev/` on `main`) and `opal` (`https://opal.fhb-dream-showcase.pages.dev/`) remain untouched.
 
 ## Project map for the next AI
 
