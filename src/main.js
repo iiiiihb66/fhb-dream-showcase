@@ -11,7 +11,7 @@ import {
   pToScrollY,
 } from './timeline.js';
 import { CONTACT_DATA } from './data/catalog.js';
-import { createCinemaStage } from './webgl/cinemaStage.js';
+import { createLayeredStage } from './webgl/layeredStage.js';
 import { createOverlayManager } from './ui/overlays.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -57,6 +57,7 @@ let cinemaStage = null;
 let currentActId = '';
 let lastRailIdx = -1;
 let selectedShapeIdx = 0;
+let hoveredHotspot = null;
 
 function cancelAutoAnim() {
   if (autoAnim) {
@@ -117,6 +118,7 @@ const overlays = createOverlayManager({
   restoreSceneSnapshot: (snap) => {
     if (typeof snap?.selectedShapeIdx === 'number') {
       selectedShapeIdx = snap.selectedShapeIdx;
+      cinemaStage?.setState({ selectedShapeIdx });
       renderActExtras(ACTS[1]);
     }
   },
@@ -233,6 +235,19 @@ function syncUI(pVal) {
   const showHotspots = act.id === 'memory' && opacity > 0.65 && !frozen;
   memoryHotspotsEl.hidden = !showHotspots;
   memoryHotspotsEl.style.opacity = showHotspots ? String(opacity) : '0';
+  if (showHotspots && window.innerWidth >= 768 && cinemaStage?.getHotspotScreenCoords) {
+    const coords = cinemaStage.getHotspotScreenCoords();
+    memoryHotspotsEl.querySelectorAll('.mem-hotspot-btn').forEach((btn) => {
+      const pos = coords[btn.dataset.hotspotTab];
+      if (pos) {
+        if (btn.style.left !== pos.left) btn.style.left = pos.left;
+        if (btn.style.top !== pos.top) btn.style.top = pos.top;
+      }
+    });
+  } else if (!showHotspots && hoveredHotspot) {
+    hoveredHotspot = null;
+    cinemaStage?.setState({ hoveredHotspot: null });
+  }
 
   if (debugMode) {
     dbgModeTag.textContent = cinemaStage ? cinemaStage.getMode() : 'fallback';
@@ -290,7 +305,7 @@ if (forceNoWebGL) {
   activateFallbackMode();
 } else {
   try {
-    cinemaStage = createCinemaStage(canvas);
+    cinemaStage = createLayeredStage(canvas);
     canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
       cinemaStage = null;
@@ -354,6 +369,7 @@ document.addEventListener('click', (e) => {
   const shapeBtn = e.target.closest('[data-shape-idx]');
   if (shapeBtn) {
     selectedShapeIdx = parseInt(shapeBtn.dataset.shapeIdx, 10) || 0;
+    cinemaStage?.setState({ selectedShapeIdx });
     renderActExtras(ACTS[1]);
     return;
   }
@@ -361,6 +377,38 @@ document.addEventListener('click', (e) => {
   const hsBtn = e.target.closest('[data-hotspot-tab]');
   if (hsBtn) {
     overlays.openMemory(hsBtn.dataset.hotspotTab, hsBtn);
+  }
+});
+
+memoryHotspotsEl?.addEventListener('pointerover', (e) => {
+  const hsBtn = e.target.closest('[data-hotspot-tab]');
+  if (hsBtn) {
+    hoveredHotspot = hsBtn.dataset.hotspotTab;
+    cinemaStage?.setState({ hoveredHotspot });
+  }
+});
+
+memoryHotspotsEl?.addEventListener('pointerout', (e) => {
+  const hsBtn = e.target.closest('[data-hotspot-tab]');
+  if (hsBtn && !hsBtn.contains(e.relatedTarget)) {
+    hoveredHotspot = null;
+    cinemaStage?.setState({ hoveredHotspot: null });
+  }
+});
+
+memoryHotspotsEl?.addEventListener('focusin', (e) => {
+  const hsBtn = e.target.closest('[data-hotspot-tab]');
+  if (hsBtn) {
+    hoveredHotspot = hsBtn.dataset.hotspotTab;
+    cinemaStage?.setState({ hoveredHotspot });
+  }
+});
+
+memoryHotspotsEl?.addEventListener('focusout', (e) => {
+  const hsBtn = e.target.closest('[data-hotspot-tab]');
+  if (hsBtn && !hsBtn.contains(e.relatedTarget)) {
+    hoveredHotspot = null;
+    cinemaStage?.setState({ hoveredHotspot: null });
   }
 });
 
@@ -466,6 +514,21 @@ window.__ZAOWU_DEBUG__ = {
   setP(p) {
     jumpToP(p);
   },
+  setPointer(nx, ny) {
+    cinemaStage?.setPointerNorm?.(nx, ny, true);
+  },
+  setHoveredHotspot(tab) {
+    hoveredHotspot = tab || null;
+    cinemaStage?.setState({ hoveredHotspot });
+    cinemaStage?.renderOnce();
+  },
+  setSelectedShape(idx) {
+    selectedShapeIdx = clamp(parseInt(idx, 10) || 0, 0, SHAPE_WORKS.length - 1);
+    cinemaStage?.setState({ selectedShapeIdx });
+    renderActExtras(ACTS[1]);
+    cinemaStage?.renderOnce();
+  },
+  getLayerScreenPositions: () => cinemaStage?.getLayerScreenPositions?.() || {},
   getState: () => ({
     pTarget,
     pSmooth,
@@ -477,6 +540,7 @@ window.__ZAOWU_DEBUG__ = {
     webglActive: Boolean(cinemaStage),
     mode: cinemaStage ? cinemaStage.getMode() : 'fallback',
     selectedShapeId: SHAPE_WORKS[selectedShapeIdx]?.id,
+    hoveredHotspot,
   }),
   openIndex: (cat, id) => overlays.openIndex(cat, id),
   openMemory: (tab) => overlays.openMemory(tab),

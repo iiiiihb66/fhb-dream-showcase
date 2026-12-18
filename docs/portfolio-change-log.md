@@ -8,6 +8,7 @@ This document carries the portfolio decisions and current release state between 
 
 ## Current release state
 
+- Local 《造物》V2 · 2.5D 透明分层景深版, 2026-12-19. [Opening](http://127.0.0.1:4406/) · [Debug HUD](http://127.0.0.1:4406/?debug=1). Branch `codex/zaowu-layered` in `/Users/fuhongbo/.codex/worktrees/zaowu-layered/dream-showcase`, local tag `preview-zaowu-v2-layered-2026-12-19`. Preserves `:4404` (`codex/zaowu-cinema`) untouched. Local preview only; no push or deployment.
 - Local 《造物》V2 Cinema optical study (方案一), 2026-12-19. [Opening](http://127.0.0.1:4404/) · [Debug HUD](http://127.0.0.1:4404/?debug=1). Branch `codex/zaowu-cinema` in `/Users/fuhongbo/.codex/worktrees/zaowu/dream-showcase`, local tag `preview-zaowu-v2-cinema-2026-12-19`. Prior greybox prototype preserved on branch `codex/zaowu` / tag `preview-zaowu-v2-whitebox-2026-12-18`. Local preview only; no push or deployment.
 - Local 《造物》V2 greybox prototype, 2026-12-18. Branch `codex/zaowu`, local tag `preview-zaowu-v2-whitebox-2026-12-18`, backup tag `preview-before-zaowu-2026-12-18` (pointing to `b9b53ae`). Local preview only; no push or deployment.
 - Local 《浮冰》 study, 2026-12-16. [Home](http://127.0.0.1:4402/) · [Practice](http://127.0.0.1:4402/#skills) · [Projects](http://127.0.0.1:4402/#work). Branch `codex/floe`, commit tagged `preview-floe-2026-12-16`. Public sites remain unchanged.
@@ -247,3 +248,15 @@ The user felt the old crystal was far from the reference and wanted a fresh stud
 - Saved full-res PNG master plates, real-Chrome captures, and 4 Seedance 2.0 / 即梦 first-to-last-frame prompts in `ui web/交付物/造物_V2_电影级母片与视频提示词/`.
 
 **Checks & version** — Built `dist/index.html` (526.9 KB) via `npm run build` and verified `http://127.0.0.1:4404/` in headless Chrome: `webgl_active: true`, zero console/page/HTTP 404 errors, `19` works, all 4 `cold-chain` links, `p=38` overlay recovery (`p=38`), Act 04 hotspot -> certificate lightbox close, Act 05 end-stop + replay to `p=0`, `320×640` no horizontal overflow, and `?nowebgl=1` fallback. Physical mobile devices and Seedance generated transition video sequences remain unverified until user provides the 4 clips. Local commit tagged `preview-zaowu-v2-cinema-2026-12-19` on `codex/zaowu-cinema`. Not pushed or deployed.
+
+### 2026-12-19 · 造物 V2 · 2.5D 透明分层景深版
+
+**User goal** — Keep the `4404` cinema edition intact while building a true 2.5D multi-depth transparent layered edition so mouse sweeps, pill toggles, and lens hovers produce authentic Z-depth parallax and individual object motion without losing Octane optical glass realism.
+
+**Implementation**
+
+- Branched `codex/zaowu-layered` from `codex/zaowu-cinema` (`5ed6c19`) into isolated worktree `/Users/fuhongbo/.codex/worktrees/zaowu-layered/dream-showcase` (preview port `4406`).
+- Wrote `scripts/extract-layers.py` (`cv2`/`numpy`/`PIL` optical glass de-premultiplied alpha matting + cobalt preservation + Act 02 3-plate isometric stack alignment + Act 03 porcelain pagoda / seamless empty pedestal separation + Act 04 disjoint 3-lens segmentation + Act 05 open-hand cleanup), producing 13 transparent RGBA WebP layers plus clean `bg-studio.webp` and `bg-window.webp` in `public/assets/cinema/layered/` and auto-generating `src/data/layerManifest.js`.
+- Implemented `src/webgl/layeredStage.js` (`THREE.PerspectiveCamera(28)` at `z = 7.6`, `bg` at `z = -4.6`, 42 drifting glass dust motes, perspective-compensated layer planes, Act 02 scroll fanning & pill selection Z-lift/glow, Act 03 gentle pagoda levitation above the spotless pedestal, Act 04 stabilized lens-tracked hotspot buttons & hover Z-tilt, Act 05 soft palm caustic halo, and portrait mobile framing). Wired `src/main.js`, `index.html`, and `package.json` (`4406`).
+
+**Checks & version** — Built `dist/index.html` (538.8 KB) via `npm run build` and verified `http://127.0.0.1:4406/` in headless Chrome (`SwiftShader`): `webglActive: true`, `mode: 'layered-2.5d'`, zero console/page/HTTP errors, differential Z-parallax ratio **`3.38x`** (`bg-studio` `53.46px` vs `01-droplet` `180.53px` on pointer sweep), `19` deduplicated works (`6/3/2/8`), `4` `cold-chain` links, `p=38` overlay recovery (`38`), Act 02 pill click (`used-car-a2a`), Act 04 hotspot hover (`awards`), Act 05 replay to `p=0`, `?nowebgl=1` fallback, and simulated mobile viewports (`390×844` and `320×640`) with zero horizontal overflow. Visual QC contact sheets (`layered_qc_dark.png`, `layered_qc_studio.png`) and live captures (`ui web/交付物/造物_V2_电影级母片与视频提示词/分层版实拍/`) were inspected. Mobile viewports were simulated in headless Chrome; physical phone testing remains unperformed. Local commit tagged `preview-zaowu-v2-layered-2026-12-19` on `codex/zaowu-layered`. Local only; not pushed or deployed.
