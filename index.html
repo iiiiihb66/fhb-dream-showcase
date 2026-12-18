@@ -11,411 +11,179 @@
       window.location.replace(preview);
     }
   </script>
-  <title>傅鸿博 · 设计与交互作品集</title>
-  <meta name="description" content="傅鸿博的界面设计、可在线体验的产品、游戏与 AI 影像作品，附获奖记录与联系方式。" />
-  <meta property="og:title" content="傅鸿博 · 设计与交互作品集">
-  <meta property="og:description" content="傅鸿博的界面设计、可在线体验的产品、游戏与 AI 影像作品，附获奖记录与联系方式。">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://fhb-dream-showcase.pages.dev">
-  <meta property="og:image" content="https://fhb-dream-showcase.pages.dev/assets/covers/used-car-a2a.webp">
-  <meta property="og:image:width" content="1440">
-  <meta property="og:image:height" content="900">
-  <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><polygon points='16,2 28,16 16,30 4,16' fill='%236c48e8'/></svg>" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <title>造物 V2 · 傅鸿博 · 设计与交互作品集</title>
+  <meta name="description" content="傅鸿博个人作品集《造物》V2 交互原型：八幕连续三维体验、作品索引、获奖实证与联系方式。" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='11' fill='none' stroke='%23e8eef7' stroke-width='2'/><circle cx='16' cy='16' r='4.5' fill='%231647d6'/></svg>" />
 </head>
 <body>
-  <!-- Preloader Curtain -->
-  <div id="preloader" class="preloader" aria-label="Loading FHB Portfolio">
-    <div class="preloader-inner">
-      <div class="preloader-top aw-label">
-        <span>FU HONGBO · ARCHIVE</span>
-        <span>WAKING / DREAMING</span>
+  <!-- Native vertical scroll timeline track (no old long page after Act 08) -->
+  <div id="scroll-track" class="scroll-track" aria-hidden="true"></div>
+
+  <!-- Fixed full-viewport 3D stage & minimal shell -->
+  <main id="stage" class="stage" tabindex="-1">
+    <canvas id="zaowu-canvas" class="zaowu-canvas" aria-hidden="true"></canvas>
+
+    <!-- Static WebGL fallback when WebGL is disabled/unavailable -->
+    <section id="webgl-fallback" class="webgl-fallback" hidden aria-live="polite">
+      <div class="fallback-card">
+        <p class="fallback-badge">静态章节视图 · WebGL 不可用</p>
+        <p class="fallback-desc">当前浏览器未开启 3D 加速，可使用下方章节切换按钮与「作品索引 ↗」浏览全部作品、奖项、分享与联系入口。</p>
+        <div id="fallback-chapters" class="fallback-chapters"></div>
       </div>
-      <div class="preloader-center">
-        <div class="preloader-shard-mark" aria-hidden="true"></div>
-        <div id="preloader-count" class="preloader-count">000</div>
-        <button id="preloader-enter" class="preloader-enter" type="button" disabled>
-          <span>[ Enter ]</span>
-        </button>
-        <p class="preloader-sub">Read it awake, or dive into a 3D dream · 醒时阅览，或潜入三维梦境</p>
-      </div>
-      <div class="preloader-bottom aw-label">
-        <span>AUDIO READY</span>
-        <span>BEIJING · 2026</span>
-      </div>
-    </div>
-  </div>
+    </section>
 
-  <!-- Fixed 3D Refractive Crystal Shard Canvas (Floats across Waking Mode & drives Portal Dive) -->
-  <canvas id="shard-canvas" class="shard-canvas" aria-hidden="true"></canvas>
-
-  <!-- Portal Dive Interlude Veil -->
-  <div id="portal-veil" class="portal-veil" aria-hidden="true">
-    <div class="portal-veil-core">
-      <span class="portal-pulse"></span>
-      <span id="portal-veil-text" class="aw-label">Falling asleep…</span>
-    </div>
-  </div>
-
-  <!-- Custom Magnetic Cursor (Desktop) -->
-  <div id="custom-cursor" class="custom-cursor" aria-hidden="true">
-    <span class="cursor-dot"></span>
-    <span class="cursor-pill"></span>
-  </div>
-
-  <!-- Fixed Top Editorial Navigation -->
-  <header id="top-nav" class="top-nav aw-grid aw-label">
-    <a class="nav-brand" href="#top" data-cursor="Top">
-      <span class="nav-mark" aria-hidden="true"></span>
-      <span>Fu Hongbo</span>
-      <span class="nav-mono">FHB</span>
-    </a>
-    <nav class="nav-links" aria-label="Primary">
-      <a class="aw-u" href="#work" data-cursor="Work">Work</a>
-      <a class="aw-u" href="#about" data-cursor="About">About</a>
-      <a class="aw-u" href="#awards" data-copy="awardsLink">获奖</a>
-    </nav>
-    <div class="nav-clock">
-      <span class="aw-dim">Beijing</span>
-      <span id="live-clock" class="clock-digits">00:00</span>
-    </div>
-    <div class="nav-right">
-      <button id="btn-lang" class="nav-lang" type="button" aria-label="Switch Language" data-cursor="EN/中">EN / 中文</button>
-      <button id="btn-sound" class="nav-sound" type="button" aria-pressed="false" data-cursor="Audio">
-        <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span id="sound-label">Sound: Off</span>
+    <!-- Persistent minimal top bar -->
+    <header class="top-shell">
+      <button id="brand-home-btn" class="brand-btn" type="button" aria-label="回到第一幕：触碰">
+        FU HONGBO
       </button>
-      <a id="nav-contact" class="aw-u" href="#contact" data-cursor="Say hi">Contact</a>
-    </div>
-  </header>
+      <div class="top-actions">
+        <button id="mobile-chapter-btn" class="mobile-chapter-btn" type="button" aria-expanded="false" aria-controls="mobile-chapter-menu">
+          <span id="mobile-chapter-label">01 / 08 · 触碰</span>
+        </button>
+        <button id="open-index-btn" class="index-pill" type="button">
+          <span>作品索引</span><span aria-hidden="true">↗</span>
+        </button>
+      </div>
+    </header>
 
-  <!-- ==================== WAKING MODE ==================== -->
-  <main id="waking-root" class="aw">
-    <!-- 00 HERO -->
-    <section id="top" class="hero" aria-label="Hero">
-      <div class="hero-stage">
-        <h1 class="hero-title" >
-          <span class="hero-line" data-reveal>
-            <span>Sites for waking.</span>
-          </span>
-          <span class="hero-line hero-line-2" data-reveal style="--d: .08">
-            <span>Worlds for <em>dreaming.</em></span>
-          </span>
+    <!-- Mobile chapter popover menu -->
+    <nav id="mobile-chapter-menu" class="mobile-chapter-menu" aria-label="章节跳转" hidden></nav>
+
+    <!-- Desktop right 8-dot chapter rail -->
+    <nav id="chapter-rail" class="chapter-rail" aria-label="八幕进度导航"></nav>
+
+    <!-- Foreground act copy & local action slot -->
+    <section id="act-copy" class="act-copy" aria-live="polite">
+      <div class="act-scrim" aria-hidden="true"></div>
+      <div class="act-copy-inner">
+        <h1 class="act-title">
+          <span id="act-line1" class="act-line1">我把想象</span>
+          <span id="act-line2" class="act-line2">变成可以触碰的世界。</span>
         </h1>
-        <p class="hero-zh" data-reveal style="--d: .18">醒时造器，梦里造境 · FHB 交互、智能体与三维实验档案</p>
-        <a class="hero-work-link" href="#work" data-copy="browseWork">浏览作品 ↓</a>
-      </div>
-
-      <!-- Bottom Editorial Bar -->
-      <div class="hero-meta aw-grid aw-label">
-        <div class="hm-role">
-          <span>AI Systems, 3D &amp; Interactive Designer</span>
-          <span class="aw-dim">Beijing, China · Independent Builder</span>
+        <p class="act-note">
+          <span class="act-dash" aria-hidden="true"></span>
+          <span id="act-note-text">傅鸿博 / 交互设计师</span>
+        </p>
+        <div id="act-pill-bar" class="act-pill-bar" hidden></div>
+        <div class="act-actions">
+          <button id="act-primary-cta" class="cta-pill" type="button">开始探索 ↓</button>
+          <button id="act-secondary-cta" class="cta-ghost" type="button" hidden></button>
+          <button id="act-tertiary-cta" class="cta-ghost" type="button" hidden></button>
         </div>
-        <div class="hm-tags aw-dim">
-          <span>AI Agent · 3D · WebGL</span>
-          <span>Interaction · AI Cinema · UI/UX</span>
-        </div>
-        <div class="hm-actions">
-          <a class="hero-ext aw-u" href="#awards" data-copy="awardsLink">获奖</a>
-          <a class="hero-ext aw-u" href="#events" data-copy="eventJump">WaytoAGI talk ↓</a>
-          <a class="hero-ext aw-u" href="https://github.com/iiiiihb66" target="_blank" rel="noopener" data-cursor="GitHub">GitHub ↗</a>
-        </div>
+        <p id="act-hint" class="act-hint"></p>
       </div>
     </section>
 
-    <section id="work" class="catalog" aria-labelledby="catalog-title">
-      <div class="catalog-head">
-        <h2 id="catalog-title" data-copy="catalogTitle">作品展示</h2>
-        <a class="aw-u" href="#awards" data-copy="seeAwards">查看获奖记录 ↓</a>
+    <!-- ?debug=1 developer telemetry HUD (hidden by default) -->
+    <aside id="debug-hud" class="debug-hud" hidden aria-label="白模调试层">
+      <div class="dbg-row"><strong>《造物》V2 调试</strong><span id="dbg-act-label">01 触碰</span></div>
+      <div class="dbg-grid">
+        <span>p: <b id="dbg-p">0.0</b>%</span>
+        <span>r: <b id="dbg-r">0.00</b></span>
+        <span>FOV: <b id="dbg-fov">34.0</b>°</span>
+        <span>蓝点: <b id="dbg-dot">(73, 34)</b></span>
       </div>
-      <div id="work-showcase" class="work-showcase"></div>
-      <div id="dream" class="flight-entry" hidden>
-        <div><h3 data-copy="flightTitle">梦境飞行</h3><p data-copy="flightInfo"></p></div>
-        <button id="enter-dream-cta" class="work-open-btn" type="button" data-copy="playFlight">开始试玩 →</button>
-        <p id="dream-unavailable" role="status" tabindex="-1"></p>
+      <div class="dbg-controls">
+        <label>p: <input id="dbg-scrub-p" type="range" min="0" max="100" step="0.5" value="0" /></label>
+        <label>r: <input id="dbg-scrub-r" type="range" min="0" max="1" step="0.02" value="0" /></label>
+        <button id="dbg-replay-btn" type="button">回看 r=0.70</button>
+        <button id="dbg-close-btn" type="button">隐藏</button>
       </div>
-    </section>
-
-    <!-- (05) AWARDS & ARCHIVE -->
-    <section id="awards" class="sec-awards" aria-label="Awards">
-      <div class="aw-grid aw-label sec-head" data-rv>
-        <span>(05) Awards &amp; Recognition</span>
-        <span class="aw-dim col-mid">Selected Honors · 2011–2026</span>
-        <span class="aw-dim col-right">Photos &amp; sources</span>
-      </div>
-
-      <div class="award-showcase">
-        <article id="award-vacat" class="award-spotlight" aria-labelledby="vacat-title">
-          <p class="aw-label award-caption" data-copy="vacatResult">2024 · VACAT · Art Poster Silver Award</p>
-          <h2 id="vacat-title" class="archive-feature-title" data-copy="vacatTitle">Only This Green</h2>
-          <div class="award-photos">
-            <figure>
-              <a href="./assets/awards/vacat-silver-ceremony.jpg" target="_blank" rel="noopener" data-cursor="Open image">
-                <img src="./assets/awards/vacat-silver-ceremony.jpg" width="1600" height="1067" alt="Silver Award recipients on stage at the 2024 VACAT ceremony" data-alt="vacatCeremony" loading="lazy" />
-              </a>
-              <figcaption data-copy="vacatCeremony">Silver Award recipients on stage at the 2024 VACAT ceremony</figcaption>
-            </figure>
-            <figure>
-              <a href="./assets/awards/vacat-silver-trophy.webp" target="_blank" rel="noopener" data-cursor="Open image">
-                <img src="./assets/awards/vacat-silver-trophy.webp" width="1200" height="1600" alt="VACAT Art Poster Silver Award trophy" data-alt="vacatTrophy" loading="lazy" />
-              </a>
-              <figcaption data-copy="vacatTrophy">VACAT Art Poster Silver Award trophy</figcaption>
-            </figure>
-          </div>
-          <div class="award-source-links">
-            <a class="work-open-btn" href="https://vacavaca.cn/assets/awards/vacat-2024-images.jpg" target="_blank" rel="noopener" data-copy="vacatResultsLink">Official results ↗</a>
-            <a class="work-open-btn" href="https://bq174624sr.feishu.cn/docx/BzFqdfqV6oGOvcx66ELc0dgwnDe" target="_blank" rel="noopener" data-copy="vacatArchive">Feishu event archive ↗</a>
-          </div>
-        </article>
-
-        <div class="award-feature-pair">
-          <article id="award-artist100" aria-labelledby="artist100-title">
-            <a class="award-certificate" href="./assets/awards/nvidia-artist100.webp" target="_blank" rel="noopener" data-cursor="Open certificate">
-              <span class="certificate-frame certificate-frame--artist100">
-                <img src="./assets/awards/nvidia-artist100.webp" width="1200" height="1538" alt="NVIDIA Studio and ZCOOL Artist 100 Emerging Artist certificate" data-alt="artist100Certificate" loading="lazy" />
-              </span>
-            </a>
-            <h3 id="artist100-title" data-copy="artist100Title">NVIDIA Studio × ZCOOL Artist 100</h3>
-            <p class="award-caption" data-copy="artist100Certificate">2024 · Emerging Artist · Tabernaculum</p>
-            <div class="award-source-links">
-              <a class="work-open-btn" href="https://www.zcool.com.cn/work/ZNjg0ODUzNTY=.html" target="_blank" rel="noopener" data-copy="artist100Work">View the film on ZCOOL ↗</a>
-            </div>
-          </article>
-          <article id="award-kan-tai-keung" aria-labelledby="kan-award-title">
-            <a class="award-certificate" href="./assets/awards/kan-tai-keung-certificate.webp" target="_blank" rel="noopener" data-cursor="Open certificate">
-              <span class="certificate-frame certificate-frame--kan">
-                <img src="./assets/awards/kan-tai-keung-certificate.webp" width="1250" height="1625" alt="Kan Tai-keung Design Award certificate for the Outstanding Award in professional UI design" data-alt="kanAwardResult" loading="lazy" />
-              </span>
-            </a>
-            <h3 id="kan-award-title" data-copy="kanAwardTitle">Kan Tai-keung Design Award</h3>
-            <p class="award-caption" data-copy="kanAwardResult">2022 · Professional UI Design · Outstanding Award</p>
-            <div class="award-source-links">
-              <a class="work-open-btn" href="https://bq174624sr.feishu.cn/docx/HSXWdr3MroxHE1x7pvEcDZ4Fn6c" target="_blank" rel="noopener" data-copy="kanAwardArchive">Feishu certificate archive ↗</a>
-              <a class="work-open-btn" href="https://www.figma.com/design/DkbcyRQ2vCfs6YkIB6dmut/fuhongbo?node-id=30-10090" target="_blank" rel="noopener" data-copy="kanAwardProject">View the design in Figma ↗</a>
-            </div>
-          </article>
-        </div>
-      </div>
-
-      <div id="awards-ledger" class="awards-ledger"></div>
-
-    </section>
-
-    <section id="events" class="sec-events" aria-labelledby="event-title">
-      <p class="event-label aw-label" data-copy="eventLabel">Recent event</p>
-      <h2 id="event-title" class="archive-feature-title" data-copy="eventTitle">HuanHui AI at WaytoAGI</h2>
-      <p class="event-summary" data-copy="eventSummary">I introduced HuanHui AI, an e-commerce visual production tool that helps small businesses and store operators turn existing product materials into images for their listings.</p>
-      <div class="event-photos">
-        <figure>
-          <img src="./assets/events/waytoagi-huanhui-talk.webp" width="1440" height="960" loading="lazy" alt="Fu Hongbo speaking at the WaytoAGI event" data-alt="eventTalk" />
-          <figcaption data-copy="eventTalk">Fu Hongbo speaking at the WaytoAGI event</figcaption>
-        </figure>
-        <figure>
-          <img src="./assets/events/waytoagi-huanhui-stage.webp" width="1440" height="960" loading="lazy" alt="HuanHui AI presentation on the venue’s curved screen" data-alt="eventStage" />
-          <figcaption data-copy="eventStage">HuanHui AI presentation on the venue’s curved screen</figcaption>
-        </figure>
-      </div>
-      <div class="event-links">
-        <a class="work-open-btn" href="https://m.alltuu.com/album/bd8a52e8911b19adcd2f6460d232da8b/?from=appmessage&amp;menu=live" target="_blank" rel="noopener" data-copy="eventAlbum">Event photo album ↗</a>
-        <a class="work-open-btn" href="https://weixin.qq.com/sph/A322NEKk07" target="_blank" rel="noopener" data-copy="eventVideo">WeChat Channels video ↗</a>
-        <a class="work-open-btn" href="https://huanhui-ai.pages.dev/" target="_blank" rel="noopener" data-copy="eventProduct">Explore HuanHui AI ↗</a>
-      </div>
-    </section>
-
-    <!-- (01) ABOUT -->
-    <section id="about" class="sec-about" aria-label="About">
-      <div class="aw-grid aw-label sec-head" data-rv>
-        <span>(01) About</span>
-        <span class="aw-dim col-mid">Manifesto · 自述</span>
-        <span class="aw-dim col-right">Waking Archive</span>
-      </div>
-
-      <p class="about-statement" data-rv>
-        I design and build interfaces that stay with you like a <em>memory</em> — where AI agents, 3D, motion and interaction become one experience.
-      </p>
-
-      <div class="aw-grid about-bio">
-        <div class="bio-en" data-rv style="--d: .06">
-          <p id="about-en"></p>
-        </div>
-        <div class="bio-zh" data-rv style="--d: .14">
-          <p id="about-zh"></p>
-        </div>
-      </div>
-    </section>
-
-    <!-- (02) DISCIPLINES -->
-    <section id="disciplines" class="sec-disc" aria-label="Disciplines">
-      <div class="aw-grid aw-label sec-head" data-rv>
-        <span>(02) Disciplines</span>
-        <span class="aw-dim col-mid">Practice Spectrum</span>
-        <span class="aw-dim col-right">06 Fields</span>
-      </div>
-      <ol id="disciplines-list" class="disc-list"></ol>
-    </section>
-
-    <!-- (06) CONTACT & FOOTER -->
-    <section id="contact" class="sec-contact" aria-label="Contact">
-      <div class="aw-grid aw-label sec-head" data-rv>
-        <span>(06) Contact</span>
-        <span class="aw-dim col-mid">Open for Collaborations</span>
-        <span class="aw-dim col-right">Beijing · UTC+8</span>
-      </div>
-
-      <h2 class="contact-hello" data-rv>Say <em>hello.</em></h2>
-
-      <div class="aw-grid contact-cols">
-        <div class="cc-block" data-rv>
-          <span class="aw-label aw-dim">Email &amp; Code</span>
-          <a class="contact-link aw-u" href="mailto:1071850176@qq.com" data-cursor="Email">1071850176@qq.com</a>
-          <a class="contact-link aw-u" href="https://github.com/iiiiihb66" target="_blank" rel="noopener" data-cursor="GitHub">GitHub · iiiiihb66 ↗</a>
-          <a class="contact-link aw-u" href="https://fhbweb-68y.pages.dev/" target="_blank" rel="noopener" data-cursor="Visit">FHB Web Cockpit ↗</a>
-        </div>
-        <div class="cc-block" data-rv style="--d: .08">
-          <span class="aw-label aw-dim">Elsewhere</span>
-          <a class="contact-link aw-u" href="https://www.bilibili.com/video/BV1kVegeCEgo/" target="_blank" rel="noopener" data-cursor="Watch">Bilibili AI Films ↗</a>
-          <a class="contact-link aw-u" href="https://ui-department-portfolio.pages.dev/" target="_blank" rel="noopener" data-cursor="Gallery">UI Department Portfolio ↗</a>
-        </div>
-        <div class="cc-block" data-rv style="--d: .16">
-          <span class="aw-label aw-dim">Still awake?</span>
-          <a class="contact-link aw-u" href="#work-games" data-copy="gameWork">游戏</a>
-          <a id="footer-launcher-link" class="contact-link aw-u" href="http://127.0.0.1:4387/project-showcase/" target="_blank" rel="noopener" data-cursor="Launcher" hidden>Project Launcher ↗</a>
-        </div>
-      </div>
-
-      <footer class="aw-grid aw-label site-footer">
-        <span class="aw-dim">© 2026 傅鸿博 · 设计与交互作品集</span>
-        <a id="back-to-top" class="aw-u col-right" href="#top" data-cursor="Top">Back to top ↑</a>
-      </footer>
-    </section>
+    </aside>
   </main>
 
-  <dialog id="certificate-viewer" class="certificate-viewer">
-    <form method="dialog">
-      <button class="mm-close-btn" type="submit" data-copy="closeCertificate">Close</button>
-    </form>
-    <div class="certificate-viewer-image"></div>
-  </dialog>
-
-  <!-- ==================== MEMORY CASE STUDY OVERLAY ==================== -->
-  <div id="memory-modal" class="memory-modal" role="dialog" aria-modal="true" aria-hidden="true">
-    <div class="mm-backdrop" data-close-modal></div>
-    <article class="mm-sheet">
-      <header class="mm-top aw-label">
-        <span id="mm-index">01 — AI AGENT STUDIO</span>
-        <div class="mm-top-actions">
-          <button id="mm-prev" class="mm-nav-btn" type="button">← Prev</button>
-          <button id="mm-next" class="mm-nav-btn" type="button">Next →</button>
-          <button id="mm-close" class="mm-close-btn" type="button" data-close-modal>Close [ESC]</button>
+  <!-- ==================== LAYER 1: WORK INDEX DRAWER ==================== -->
+  <div id="index-overlay" class="overlay-layer" role="dialog" aria-modal="true" aria-labelledby="idx-title" hidden>
+    <div class="overlay-backdrop" data-close-layer="index"></div>
+    <div class="overlay-panel index-panel">
+      <header class="overlay-head">
+        <div>
+          <p class="overlay-kicker">WORKS INDEX · 19 PROJECTS</p>
+          <h2 id="idx-title" class="overlay-title">作品索引</h2>
+        </div>
+        <div class="overlay-head-actions">
+          <button id="idx-close-btn" class="icon-close-btn" type="button" data-close-layer="index">关闭 [Esc]</button>
         </div>
       </header>
-      <div class="mm-body">
-        <div class="mm-header">
-          <h2 id="mm-title" class="mm-title"></h2>
-          <p id="mm-title-zh" class="mm-title-zh"></p>
-        </div>
-        <figure class="mm-hero-plate">
-          <img id="mm-cover" src="" alt="" />
-        </figure>
-        <div class="mm-grid">
-          <dl class="mm-meta">
-            <div><dt>Role</dt><dd id="mm-role"></dd></div>
-            <div><dt>Year</dt><dd id="mm-year"></dd></div>
-            <div><dt>Stack</dt><dd id="mm-stack"></dd></div>
-          </dl>
-          <div class="mm-copy">
-            <p id="mm-summary-en" class="mm-en"></p>
-            <p id="mm-summary-zh" class="mm-zh"></p>
-            <ul id="mm-highlights" class="mm-highlights"></ul>
-            <div class="mm-links">
-              <a id="mm-live" class="mm-btn-primary" href="#" target="_blank" rel="noopener">Visit Live Site ↗</a>
-              <a id="mm-source" class="mm-btn-secondary" href="#" target="_blank" rel="noopener">Source Code ↗</a>
-              <div id="mm-related-links"></div>
-            </div>
+
+      <div class="index-body">
+        <aside class="index-sidebar">
+          <div id="idx-tabs" class="idx-tabs" role="tablist" aria-label="作品分类"></div>
+          <div id="idx-list" class="idx-list" role="listbox" aria-label="当前分类作品列表"></div>
+          <div class="idx-footer-links">
+            <button id="idx-jump-about" class="idx-meta-btn" type="button">关于傅鸿博</button>
+            <button id="idx-jump-awards" class="idx-meta-btn" type="button">获奖实证</button>
+            <button id="idx-jump-contact" class="idx-meta-btn" type="button">联系方式</button>
           </div>
-        </div>
-        <div id="mm-gallery" class="mm-gallery"></div>
+        </aside>
+
+        <section id="idx-preview" class="idx-preview" aria-live="polite"></section>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== LAYER 1B: ACT 06 MEMORY SHEET ==================== -->
+  <div id="memory-overlay" class="overlay-layer" role="dialog" aria-modal="true" aria-labelledby="mem-title" hidden>
+    <div class="overlay-backdrop" data-close-layer="memory"></div>
+    <div class="overlay-panel memory-panel">
+      <header class="overlay-head">
+        <div>
+          <p class="overlay-kicker">ACT 06 · 记忆切片</p>
+          <h2 id="mem-title" class="overlay-title">影像、获奖与分享</h2>
+        </div>
+        <button class="icon-close-btn" type="button" data-close-layer="memory">关闭 [Esc]</button>
+      </header>
+      <div class="mem-tabs" role="tablist">
+        <button class="mem-tab" data-mem-tab="films" type="button">影像 · 8 件</button>
+        <button class="mem-tab" data-mem-tab="awards" type="button">获奖与证书</button>
+        <button class="mem-tab" data-mem-tab="talks" type="button">WaytoAGI 分享</button>
+      </div>
+      <div id="mem-content" class="mem-content"></div>
+    </div>
+  </div>
+
+  <!-- ==================== LAYER 1C: ABOUT / CREATOR SHEET ==================== -->
+  <div id="about-overlay" class="overlay-layer" role="dialog" aria-modal="true" aria-labelledby="abt-title" hidden>
+    <div class="overlay-backdrop" data-close-layer="about"></div>
+    <div class="overlay-panel compact-panel">
+      <header class="overlay-head">
+        <div>
+          <p class="overlay-kicker">ACT 07 · CREATOR</p>
+          <h2 id="abt-title" class="overlay-title">傅鸿博 · 产品与交互设计师</h2>
+        </div>
+        <button class="icon-close-btn" type="button" data-close-layer="about">关闭 [Esc]</button>
+      </header>
+      <div id="abt-content" class="compact-body"></div>
+    </div>
+  </div>
+
+  <!-- ==================== LAYER 2: PROJECT DETAIL SHEET ==================== -->
+  <div id="detail-overlay" class="overlay-layer overlay-layer--top" role="dialog" aria-modal="true" aria-labelledby="det-title" hidden>
+    <div class="overlay-backdrop" data-close-layer="detail"></div>
+    <article class="overlay-panel detail-panel">
+      <header class="overlay-head">
+        <div>
+          <p id="det-kicker" class="overlay-kicker"></p>
+          <h2 id="det-title" class="overlay-title"></h2>
+        </div>
+        <button class="icon-close-btn" type="button" data-close-layer="detail">返回 [Esc]</button>
+      </header>
+      <div id="det-body" class="detail-body"></div>
     </article>
   </div>
 
-  <!-- ==================== PLAYABLE 3D DREAM MODE OVERLAY ==================== -->
-  <section id="dream-layer" class="dream-layer" role="application" aria-label="Dream mode — a floating 3D archive of FHB works" aria-hidden="true">
-    <canvas id="dream-canvas" class="dream-canvas"></canvas>
-
-    <!-- Custom Dream Reticle -->
-    <div id="dream-reticle" class="dream-reticle" aria-hidden="true">
-      <span class="dr-ring"></span>
-      <span class="dr-dot"></span>
-      <span class="dr-od-label">CLICK TO OVERDRIVE</span>
+  <!-- ==================== LAYER 2B: IMAGE / CERTIFICATE LIGHTBOX ==================== -->
+  <div id="lightbox-overlay" class="overlay-layer overlay-layer--top" role="dialog" aria-modal="true" aria-labelledby="lb-caption" hidden>
+    <div class="overlay-backdrop" data-close-layer="lightbox"></div>
+    <div class="lightbox-panel">
+      <button class="icon-close-btn lb-close" type="button" data-close-layer="lightbox">关闭图片 [Esc]</button>
+      <img id="lb-img" src="" alt="" />
+      <p id="lb-caption" class="lb-caption"></p>
     </div>
+  </div>
 
-    <!-- Dream HUD -->
-    <div class="dream-hud">
-      <div class="dh-top-left aw-label">
-        <span class="dh-brand">FHB // DREAM ARCHIVE</span>
-        <span id="dh-reclaimed-count" class="dh-sub">MEMORIES 0 / 3</span>
-      </div>
-
-      <div class="dh-top-center">
-        <div id="dream-clock" class="dream-clock">00:00.0</div>
-        <div id="dream-hud-shards" class="dream-hud-shards" aria-label="Reclaimed memories"></div>
-      </div>
-
-      <div class="dh-top-right aw-label">
-        <button id="dream-lang-btn" class="dh-pill" type="button">EN / 中文</button>
-        <button id="dream-guide-toggle" class="dh-pill" type="button">Guide</button>
-        <button id="dream-sound-btn" class="dh-pill" type="button">Sound: Off</button>
-        <button id="dream-wake-btn" class="dh-pill dh-pill-wake" type="button">Wake up ↗</button>
-      </div>
-
-      <div class="dh-bottom-left">
-        <div class="dh-stat">
-          <span class="aw-label dh-stat-lbl">STABILITY</span>
-          <div id="dream-hearts" class="dream-hearts"></div>
-        </div>
-        <div class="dh-stat">
-          <span class="aw-label dh-stat-lbl">OVERDRIVE <strong id="dream-od-pct">0%</strong></span>
-          <div class="dream-od-bar"><span id="dream-od-fill"></span></div>
-        </div>
-      </div>
-
-      <div class="dh-bottom-right aw-label">
-        <span id="dream-hint-line">MOVE WITH MOUSE OR WASD · COLLECT STAR SHARDS · AVOID NIGHTMARES</span>
-      </div>
-    </div>
-
-    <!-- Reclaimed Toast / Win Banner -->
-    <div id="dream-toast" class="dream-toast" aria-live="polite"></div>
-
-    <!-- How to Play Guide Card -->
-    <div id="dream-guide" class="dream-guide">
-      <div class="dg-card">
-        <div class="aw-label dg-kicker">DREAM ARCHIVE · 梦境模式</div>
-        <h3 class="dg-title">Three memories are held by the dream — <em>win them back.</em></h3>
-        <div class="dg-steps">
-          <div class="dg-step">
-            <span class="dg-icon">✦</span>
-            <strong>Steer</strong>
-            <p>Move cursor or press WASD / Arrows to glide through space.</p>
-          </div>
-          <div class="dg-step">
-            <span class="dg-icon dg-cyan">◆</span>
-            <strong>Collect the covers</strong>
-            <p>Fly through each glowing frame. Avoid the red rocks.</p>
-          </div>
-        </div>
-        <div class="dg-actions">
-          <button id="dream-start-btn" class="dg-start-btn" type="button">Float into the dream →</button>
-          <button id="dream-wake-from-guide" class="dg-wake-link" type="button">Return awake</button>
-        </div>
-      </div>
-    </div>
-  </section>
+  <div id="toast-banner" class="toast-banner" role="status" aria-live="polite" hidden></div>
 
   <script type="module" src="/src/main.js"></script>
 </body>

@@ -1,1099 +1,653 @@
-import './styles/main.css';
+import './styles/zaowu.css';
 import {
-  PROFILE,
-  DISCIPLINES,
-  SELECTED_WORKS,
-  DREAM_MEMORIES,
-  AWARDS_BY_YEAR,
-  EXTRA_ARCHIVE,
-  I18N,
-} from './data/fhbPortfolio.js';
-import { DreamSoundEngine } from './audio/soundEngine.js';
-import { ShardPortal } from './webgl/shardPortal.js';
-import { DreamWorld } from './webgl/dreamWorld.js';
+  ACTS,
+  ACT_3_PRESETS,
+  MAP_LAYERS,
+  clamp,
+  getActiveActByP,
+  getActCopyState,
+  getTransitionDebugInfo,
+  scrollYToP,
+  pToScrollY,
+} from './timeline.js';
+import { CONTACT_DATA } from './data/catalog.js';
+import { createSceneController } from './webgl/sceneController.js';
+import { createOverlayManager } from './ui/overlays.js';
 
-const STORAGE_KEY = 'fhb:dream:v1:reclaimed';
-const LANG_KEY = 'fhb:dream:v1:lang';
-const $ = (sel, root = document) => root.querySelector(sel);
-const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
-const pad2 = (n) => String(n).padStart(2, '0');
+const params = new URLSearchParams(window.location.search);
+const debugMode = params.get('debug') === '1';
+const forceNoWebGL = params.get('nowebgl') === '1';
+const initialPParam = params.has('p') ? clamp(parseFloat(params.get('p')) || 0, 0, 100) : null;
 
-function loadLang() {
-  try {
-    const saved = localStorage.getItem(LANG_KEY);
-    return saved === 'en' ? 'en' : 'zh';
-  } catch {
-    return 'zh';
-  }
-}
+const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+let reducedMotion = reducedMotionQuery.matches;
 
-let lang = loadLang();
-let activeSpyCategory = 'ui';
-let activeSpyCardId = '';
-let scrollUpdateFn = null;
-const t = (key) => I18N[lang]?.[key] || I18N.en[key] || key;
+const canvas = document.getElementById('zaowu-canvas');
+const fallbackEl = document.getElementById('webgl-fallback');
+const fallbackChaptersEl = document.getElementById('fallback-chapters');
+const railEl = document.getElementById('chapter-rail');
+const mobileChapterBtn = document.getElementById('mobile-chapter-btn');
+const mobileChapterLabel = document.getElementById('mobile-chapter-label');
+const mobileChapterMenu = document.getElementById('mobile-chapter-menu');
 
-function loadReclaimed() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    return DREAM_MEMORIES.map((_, i) => Array.isArray(raw) && Boolean(raw[i]));
-  } catch {
-    return DREAM_MEMORIES.map(() => false);
-  }
-}
+const actCopyEl = document.getElementById('act-copy');
+const actLine1 = document.getElementById('act-line1');
+const actLine2 = document.getElementById('act-line2');
+const actNoteText = document.getElementById('act-note-text');
+const actPillBar = document.getElementById('act-pill-bar');
+const actPrimaryBtn = document.getElementById('act-primary-cta');
+const actSecondaryBtn = document.getElementById('act-secondary-cta');
+const actTertiaryBtn = document.getElementById('act-tertiary-cta');
+const actHintEl = document.getElementById('act-hint');
 
-function saveReclaimed(arr) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
-  } catch {}
-}
+const debugHud = document.getElementById('debug-hud');
+const dbgActLabel = document.getElementById('dbg-act-label');
+const dbgP = document.getElementById('dbg-p');
+const dbgR = document.getElementById('dbg-r');
+const dbgFov = document.getElementById('dbg-fov');
+const dbgDot = document.getElementById('dbg-dot');
+const dbgScrubP = document.getElementById('dbg-scrub-p');
+const dbgScrubR = document.getElementById('dbg-scrub-r');
 
-let reclaimedState = loadReclaimed();
-let currentModalIdx = 0;
-let inDream = false;
-let toastTimer = null;
+let pTarget = 0;
+let pSmooth = 0;
+let frozen = false;
+let autoAnim = null;
+let replayAnim = null;
+let sceneCtrl = null;
+let currentActId = '';
+let lastRenderedActiveIdx = -1;
 
-const sound = new DreamSoundEngine();
-let shardPortal = null;
-let dreamWorld = null;
-
-// ==================== RENDER WAKING CONTENT ====================
-function renderContent() {
-  $('#about-en').textContent = PROFILE.aboutEn;
-  $('#about-zh').textContent = PROFILE.aboutZh;
-
-  // (02) Disciplines
-  const discList = $('#disciplines-list');
-  discList.innerHTML = DISCIPLINES.map(
-    (d, i) => `
-      <li class="disc-item" data-rv style="--d: ${(i * 0.04).toFixed(2)}">
-        <span class="disc-num">( ${d.num} )</span>
-        <span class="disc-name">${lang === 'zh' ? d.nameZh : d.name}</span>
-        <span class="disc-note">${lang === 'zh' ? d.noteZh : d.note}</span>
-      </li>
-    `
-  ).join('');
-
-  renderCatalog();
-  renderDreamStatusUI();
-
-  // (05) Awards
-  $('#awards-ledger').innerHTML = AWARDS_BY_YEAR.map(
-    (g) => `
-      <div class="award-year-group" data-rv>
-        <div class="ay-label">${g.year}</div>
-        <div class="ay-rows">
-          ${g.items
-            .map((item) => {
-              const titleEl = item.anchor
-                ? `<a class="ar-title aw-u" href="#${item.anchor}" data-cursor="Open">${item.title} ↓</a>`
-                : item.url
-                ? `<a class="ar-title aw-u" href="${item.url}" target="_blank" rel="noopener" data-cursor="Verify">${item.title} ↗</a>`
-                : `<span class="ar-title">${item.title}</span>`;
-              return `
-                <div class="award-row"${item.id ? ` id="${item.id}"` : ''}>
-                  <span class="ar-project">${item.project}</span>
-                  <span class="ar-org">${item.org}</span>
-                  ${titleEl}
-                </div>
-              `;
-            })
-            .join('')}
-        </div>
-      </div>
-    `
-  ).join('');
-
-}
-
-// The hash keeps each category shareable and preserves older archive links.
-const catalogRoutes = {
-  '#work-ui': 'ui', '#work-code': 'code', '#work-games': 'games', '#work-films': 'films',
-  '#ai-films': 'films', '#cold-chain': 'ui', '#dream': 'games', '#dream-mode': 'games',
-};
-
-const CATEGORY_DEFS = [
-  { id: 'ui', copyKey: 'uiDesign' },
-  { id: 'code', copyKey: 'builtWork' },
-  { id: 'games', copyKey: 'gameWork' },
-  { id: 'films', copyKey: 'filmWork' },
-];
-
-const catalogItems = {
-  ui: [
-    SELECTED_WORKS.find((work) => work.id === 'huanhui-ai'),
-    SELECTED_WORKS.find((work) => work.id === 'used-car-a2a'),
-    ...EXTRA_ARCHIVE.designs,
-    ...SELECTED_WORKS.filter((work) => work.category === 'ui'),
-  ],
-  code: SELECTED_WORKS.filter(
-    (work) => work.category === 'code' && work.id !== 'huanhui-ai' && work.id !== 'used-car-a2a'
-  ),
-  games: SELECTED_WORKS.filter((work) => work.category === 'games'),
-  films: EXTRA_ARCHIVE.films,
-};
-
-function getNormalizedItems(cat) {
-  return (catalogItems[cat] || []).map((item, i) => {
-    const workIndex = SELECTED_WORKS.indexOf(item);
-    const title = item.titleKey
-      ? t(item.titleKey)
-      : lang === 'zh' && item.titleZh
-      ? item.titleZh
-      : item.title;
-    const primaryUrl = item.liveUrl || item.url;
-    const external = !primaryUrl.startsWith('#');
-    const primaryLabel = item.primaryLabelKey
-      ? t(item.primaryLabelKey)
-      : item.liveLabelKey
-      ? t(item.liveLabelKey)
-      : workIndex !== -1
-      ? t('liveSite')
-      : t('openLink');
-    const meta = workIndex !== -1 ? item.stack : item.metaKey ? t(item.metaKey) : item.meta || '';
-    const summary = workIndex !== -1
-      ? lang === 'zh'
-        ? item.summaryZh
-        : item.summaryEn
-      : item.summaryKey
-      ? t(item.summaryKey)
-      : '';
-    return {
-      raw: item,
-      workIndex,
-      id: item.id || `${cat}-${i + 1}`,
-      num: pad2(i + 1),
-      title,
-      kicker:
-        workIndex !== -1
-          ? item.type
-          : item.id === 'cold-chain'
-          ? 'Figma / MasterGo'
-          : cat === 'films'
-          ? t('filmWork')
-          : t('uiDesign'),
-      meta,
-      summary,
-      highlights: workIndex !== -1 && Array.isArray(item.highlights) ? item.highlights : [],
-      cover: item.cover,
-      primaryUrl,
-      primaryLabel,
-      external,
-      relatedLinks: item.relatedLinks || [],
-      caseLinks: item.caseLinks || [],
-      isColdChain: item.id === 'cold-chain',
-    };
+function jumpToP(targetP, { smooth = false } = {}) {
+  const clamped = clamp(targetP, 0, 100);
+  cancelAutoAnim();
+  pTarget = clamped;
+  pSmooth = clamped;
+  window.scrollTo({
+    top: pToScrollY(clamped),
+    behavior: smooth && !reducedMotion ? 'smooth' : 'instant',
   });
+  sceneCtrl?.setState({ p: clamped, r: 0, replaying: false });
+  sceneCtrl?.renderOnce();
+  syncUI(clamped);
 }
 
-function renderItemLinks(item, includePrimary = true) {
-  if (item.isColdChain && item.caseLinks.length > 0) {
-    return item.caseLinks
-      .map(
-        ({ url, labelKey }) =>
-          `<a class="work-open-btn" href="${url}" target="_blank" rel="noopener">${t(labelKey)}</a>`
-      )
-      .join('');
+function cancelAutoAnim() {
+  if (autoAnim) {
+    cancelAnimationFrame(autoAnim.rafId);
+    autoAnim = null;
   }
-  const parts = [];
-  if (includePrimary) {
-    parts.push(
-      `<a class="work-open-btn" href="${item.primaryUrl}"${
-        item.external ? ' target="_blank" rel="noopener"' : ''
-      }>${item.primaryLabel}</a>`
-    );
-  }
-  if (item.workIndex !== -1) {
-    parts.push(
-      `<button class="work-open-btn" type="button" data-open-work="${item.workIndex}">${t('detailsLink')}</button>`
-    );
-  }
-  item.relatedLinks.forEach(({ url, labelKey }) => {
-    parts.push(
-      `<a class="work-open-btn work-open-sub" href="${url}" target="_blank" rel="noopener">${t(labelKey)}</a>`
-    );
-  });
-  return parts.join('');
 }
 
-function renderCardHtml(
-  item,
-  extraClasses = '',
-  { showHighlights = false, showSummary = false, badgeText = '', eager = false } = {}
-) {
-  const linkAttrs = item.external ? ' target="_blank" rel="noopener"' : '';
-  const bodyCopy = showSummary && item.summary ? item.summary : item.meta;
-  const highlightsHtml =
-    showHighlights && item.highlights.length > 0
-      ? `<ul class="card-highlights">${item.highlights.map((h) => `<li>${h}</li>`).join('')}</ul>`
-      : '';
-  const badgeHtml = badgeText ? `<span class="curator-badge">${badgeText}</span>` : '';
-  return `
-    <article class="catalog-card ${extraClasses}" id="${item.id}" data-card-id="${item.id}">
-      <a class="card-cover-link" href="${item.primaryUrl}"${linkAttrs}>
-        <div class="extra-thumb"><img src="${item.cover}" alt="${item.title}" loading="${eager ? 'eager' : 'lazy'}" /></div>
-      </a>
-      <div class="card-body">
-        <div class="card-kicker-row">
-          <span class="aw-label aw-dim">${item.num} · ${item.kicker}</span>
-          ${badgeHtml}
-        </div>
-        <h3><a href="${item.primaryUrl}"${linkAttrs}>${item.title} <span aria-hidden="true">${item.external ? '↗' : '↓'}</span></a></h3>
-        ${bodyCopy ? `<p class="card-desc">${bodyCopy}</p>` : ''}
-        ${highlightsHtml}
-        <div class="catalog-actions">${renderItemLinks(item, true)}</div>
-      </div>
-    </article>
-  `;
-}
-
-function applyContinuousSpyDOM() {
-  const prevCat = $('.curator-nav-group.is-active')?.dataset.navGroup;
-  $$('#work-showcase .curator-nav-group').forEach((group) => {
-    const active = group.dataset.navGroup === activeSpyCategory;
-    group.classList.toggle('is-active', active);
-    const chBtn = $('.curator-chapter-btn', group);
-    if (chBtn) chBtn.setAttribute('aria-current', active ? 'true' : 'false');
-  });
-  $$('#work-showcase [data-jump-card]').forEach((btn) => {
-    btn.classList.toggle('is-active', btn.dataset.jumpCard === activeSpyCardId);
-  });
-  if (prevCat !== activeSpyCategory && window.innerWidth <= 960) {
-    const railNav = $('#work-showcase .curator-rail-nav');
-    const activeBtn = $('#work-showcase .curator-nav-group.is-active .curator-chapter-btn');
-    if (railNav && activeBtn) {
-      railNav.scrollTo({ left: Math.max(0, activeBtn.offsetLeft - 14), behavior: 'smooth' });
+function startAutoAdvance(toP, durationMs = 1350) {
+  cancelAutoAnim();
+  if (reducedMotion) {
+    jumpToP(toP);
+    return;
+  }
+  const fromP = pTarget;
+  const startTime = performance.now();
+  const step = (now) => {
+    const t = clamp((now - startTime) / durationMs, 0, 1);
+    const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    const nextP = fromP + (toP - fromP) * eased;
+    pTarget = nextP;
+    pSmooth = nextP;
+    window.scrollTo(0, pToScrollY(nextP));
+    if (t < 1 && autoAnim) {
+      autoAnim.rafId = requestAnimationFrame(step);
+    } else {
+      autoAnim = null;
     }
-  }
-}
-
-function updateContinuousScrollSpy() {
-  const chapters = $$('#work-showcase .curator-chapter');
-  if (chapters.length === 0) return;
-  const vh = window.innerHeight || 900;
-  const readingLine = vh * 0.36;
-
-  let currentCat = chapters[0].dataset.chapter;
-  for (const ch of chapters) {
-    if (ch.getBoundingClientRect().top <= readingLine) {
-      currentCat = ch.dataset.chapter;
-    }
-  }
-  activeSpyCategory = currentCat;
-
-  const activeChapter = $(`#work-showcase #chapter-${currentCat}`);
-  const cards = activeChapter ? $$('[data-card-id]', activeChapter) : [];
-  if (cards.length > 0) {
-    let currentCard = cards[0].dataset.cardId;
-    for (const card of cards) {
-      if (card.getBoundingClientRect().top <= vh * 0.44) {
-        currentCard = card.dataset.cardId;
-      }
-    }
-    activeSpyCardId = currentCard;
-  }
-  applyContinuousSpyDOM();
-}
-
-function renderContinuousCurator() {
-  const chaptersData = CATEGORY_DEFS.map((def, idx) => ({
-    ...def,
-    chapterNum: pad2(idx + 1),
-    items: getNormalizedItems(def.id),
-  }));
-
-  const railNavHtml = chaptersData
-    .map(({ id, copyKey, chapterNum, items }) => {
-      const isAct = id === activeSpyCategory;
-      const subItemsHtml = items
-        .map(
-          (item) => `
-            <li>
-              <button type="button" class="curator-jump${item.id === activeSpyCardId ? ' is-active' : ''}" data-jump-card="${item.id}">
-                <span class="cj-num">${item.num}</span>
-                <span class="cj-title">${item.title}</span>
-              </button>
-            </li>
-          `
-        )
-        .join('');
-      return `
-        <div class="curator-nav-group${isAct ? ' is-active' : ''}" data-nav-group="${id}">
-          <button type="button" class="curator-filter-btn curator-chapter-btn" data-jump-chapter="${id}" aria-current="${isAct ? 'true' : 'false'}">
-            <span class="cf-name"><em class="cf-num">${chapterNum}</em> ${t(copyKey)}</span>
-            <span class="catalog-filter-count">${items.length}</span>
-          </button>
-          <ol class="curator-sublist">${subItemsHtml}</ol>
-        </div>
-      `;
-    })
-    .join('');
-
-  const chaptersHtml = chaptersData
-    .map(({ id, copyKey, chapterNum, items }) => {
-      const [featured, ...rest] = items;
-      const isFilms = id === 'films';
-
-      const featuredHtml = featured
-        ? renderCardHtml(featured, 'curator-feature', {
-            showHighlights: true,
-            showSummary: true,
-            badgeText: t('featuredTag'),
-            eager: true,
-          })
-        : '';
-
-      const gridClass = isFilms ? 'curator-grid curator-film-grid' : 'curator-grid';
-      const gridHtml = rest
-        .map((item) =>
-          renderCardHtml(item, `curator-card${item.isColdChain ? ' is-wide-case' : ''}`, {
-            showSummary: item.isColdChain,
-          })
-        )
-        .join('');
-
-      return `
-        <section class="curator-chapter" id="chapter-${id}" data-chapter="${id}">
-          <header class="curator-chapter-head">
-            <span class="aw-label aw-dim">${chapterNum} / 04</span>
-            <h3>${t(copyKey)}</h3>
-            <span class="curator-chapter-count aw-label">${items.length}</span>
-          </header>
-          ${featuredHtml}
-          ${rest.length > 0 ? `<div class="${gridClass}">${gridHtml}</div>` : ''}
-          ${id === 'games' ? '<div id="dream-slot"></div>' : ''}
-        </section>
-      `;
-    })
-    .join('');
-
-  return `
-    <div class="curator-shell">
-      <aside class="curator-rail" aria-label="${t('categoriesLabel')}">
-        <div class="curator-rail-block">
-          <span class="aw-label aw-dim curator-rail-label">${t('categoriesLabel')}</span>
-          <div class="curator-rail-nav">${railNavHtml}</div>
-        </div>
-        <a class="aw-u aw-label curator-awards-jump" href="#awards">${t('seeAwards')}</a>
-      </aside>
-      <div class="curator-main curator-flow-main">${chaptersHtml}</div>
-    </div>
-  `;
-}
-
-function renderCatalog() {
-  const workSec = $('#work');
-  // Preserve the live #dream node before replacing #work-showcase markup.
-  const dreamEl = $('#dream');
-  if (dreamEl && dreamEl.parentElement !== workSec) {
-    workSec.appendChild(dreamEl);
-  }
-
-  $('#work-showcase').innerHTML = renderContinuousCurator();
-  const slot = $('#dream-slot');
-  if (dreamEl && slot) {
-    slot.appendChild(dreamEl);
-    dreamEl.hidden = false;
-  }
-
-  updateContinuousScrollSpy();
-  scrollUpdateFn?.();
-}
-
-function followCatalogHash() {
-  const hash = location.hash;
-  const next = catalogRoutes[hash];
-  if (!next) return;
-  const target =
-    hash === '#dream' || hash === '#cold-chain'
-      ? $(hash)
-      : $(`#chapter-${next}`) || $('#work');
-  (target || $('#work')).scrollIntoView();
-}
-
-function updateFlightGuide() {
-  const complete = reclaimedState.every(Boolean);
-  $('.dg-title').textContent = complete ? t('flightComplete') : t('dgTitlePre') + t('dgTitleEm');
-  $('.dg-steps').hidden = complete;
-  $('#dream-start-btn').textContent = complete ? t('flyAgain') : t('dgStart');
-  const steps = $$('.dg-step');
-  steps[0].querySelector('strong').textContent = t('dgS1Title');
-  steps[0].querySelector('p').textContent = t('dgS1Desc');
-  steps[1].querySelector('strong').textContent = t('flightGoal');
-  steps[1].querySelector('p').textContent = t('flightGoalInfo');
-}
-
-function renderDreamStatusUI() {
-  const count = reclaimedState.filter(Boolean).length;
-  const total = DREAM_MEMORIES.length;
-  const dhCount = $('#dh-reclaimed-count');
-  if (dhCount) dhCount.textContent = lang === 'zh' ? `已收集 ${count} / ${total}` : `MEMORIES ${count} / ${total}`;
-
-  // Dream HUD shard slots
-  const hudShards = $('#dream-hud-shards');
-  if (hudShards) {
-    hudShards.innerHTML = DREAM_MEMORIES.map((m, i) => {
-      const done = reclaimedState[i];
-      return `
-        <button class="dhs-slot ${done ? 'is-reclaimed' : ''}" type="button" data-hud-mem="${i}" title="${lang === 'zh' ? m.titleZh : m.title}">
-          <span class="dhs-gem"></span>
-          <span>${done ? '✓ ' : ''}${lang === 'zh' ? m.titleZh.split(' · ')[0] : m.title}</span>
-        </button>
-      `;
-    }).join('');
-  }
-
-}
-
-// ==================== LANGUAGE SWITCHER (EN / 中文) ====================
-function applyLanguage() {
-  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
-  $$('[data-copy]').forEach((el) => { el.textContent = t(el.dataset.copy); });
-  $$('[data-alt]').forEach((img) => { img.alt = t(img.dataset.alt); });
-  const dreamNotice = $('#dream-unavailable');
-  if (dreamNotice.textContent) dreamNotice.textContent = t('webglUnavailable');
-  const btnLabel = lang === 'zh' ? '中文 / EN' : 'EN / 中文';
-  const navLangBtn = $('#btn-lang');
-  if (navLangBtn) navLangBtn.textContent = btnLabel;
-  const dreamLangBtn = $('#dream-lang-btn');
-  if (dreamLangBtn) dreamLangBtn.textContent = btnLabel;
-
-  // Top nav
-  const navBrandName = $('.nav-brand span:nth-child(2)');
-  if (navBrandName) navBrandName.textContent = t('brandName');
-  const navLinks = $$('.nav-links a');
-  if (navLinks[0]) navLinks[0].textContent = t('navWork');
-  if (navLinks[1]) navLinks[1].textContent = t('navAbout');
-
-  const navCity = $('.nav-clock .aw-dim');
-  if (navCity) navCity.textContent = t('navCity');
-  const navContact = $('#nav-contact');
-  if (navContact) navContact.textContent = t('navContact');
-
-  // Preloader & Hero
-  const preSub = $('.preloader-sub');
-  if (preSub) preSub.textContent = t('preloaderSub');
-  const hLine1 = $('.hero-line:first-child span');
-  if (hLine1) hLine1.textContent = t('heroLine1');
-  const hLine2 = $('.hero-line-2 span');
-  if (hLine2) hLine2.innerHTML = `${t('heroLine2Pre')}<em>${t('heroLine2Em')}</em>`;
-  const hZh = $('.hero-zh');
-  if (hZh) hZh.textContent = t('heroSub');
-  const hmRole = $$('.hm-role span');
-  if (hmRole[0]) hmRole[0].textContent = t('heroRole1');
-  if (hmRole[1]) hmRole[1].textContent = t('heroRole2');
-  // (01) About
-  const aboutHead = $$('#about .sec-head span');
-  if (aboutHead[0]) aboutHead[0].textContent = t('aboutHead');
-  if (aboutHead[1]) aboutHead[1].textContent = t('aboutMid');
-  if (aboutHead[2]) aboutHead[2].textContent = t('aboutRight');
-  const aboutStmt = $('.about-statement');
-  if (aboutStmt) aboutStmt.innerHTML = `${t('aboutStmtPre')}<em>${t('aboutStmtEm')}</em>${t('aboutStmtPost')}`;
-
-  // (02) Disciplines & (03) Works heads
-  const discHead = $$('#disciplines .sec-head span');
-  if (discHead[0]) discHead[0].textContent = t('discHead');
-  if (discHead[1]) discHead[1].textContent = t('discMid');
-  if (discHead[2]) discHead[2].textContent = t('discRight');
-  const awHead = $$('#awards .sec-head span');
-  if (awHead[0]) awHead[0].textContent = t('awardsHead');
-  if (awHead[1]) awHead[1].textContent = t('awardsMid');
-  if (awHead[2]) awHead[2].textContent = t('awardsRight');
-  // (06) Contact & Footer
-  const ctHead = $$('#contact .sec-head span');
-  if (ctHead[0]) ctHead[0].textContent = t('contactHead');
-  if (ctHead[1]) ctHead[1].textContent = t('contactMid');
-  if (ctHead[2]) ctHead[2].textContent = t('contactRight');
-  const ctHello = $('.contact-hello');
-  if (ctHello) ctHello.innerHTML = `${t('contactHelloPre')}<em>${t('contactHelloEm')}</em>`;
-  const ccLabels = $$('.cc-block > .aw-label');
-  if (ccLabels[0]) ccLabels[0].textContent = t('contactCol1');
-  if (ccLabels[1]) ccLabels[1].textContent = t('contactCol2');
-  if (ccLabels[2]) ccLabels[2].textContent = t('contactCol3');
-  const btt = $('#back-to-top');
-  if (btt) btt.textContent = t('backToTop');
-
-  // Dream Mode HUD & Guide
-  const dgBtn = $('#dream-guide-toggle');
-  if (dgBtn) dgBtn.textContent = t('dreamGuideBtn');
-  const dwBtn = $('#dream-wake-btn');
-  if (dwBtn) dwBtn.textContent = t('dreamWakeBtn');
-  const dhStatLbls = $$('.dh-stat-lbl');
-  if (dhStatLbls[0]) dhStatLbls[0].textContent = t('dreamStability');
-  if (dhStatLbls[1]) {
-    dhStatLbls[1].firstChild.textContent = t('dreamOverdrive') + ' ';
-  }
-  const dHint = $('#dream-hint-line');
-  if (dHint) dHint.textContent = t('dreamHintDefault');
-  const dgKick = $('.dg-kicker');
-  if (dgKick) dgKick.textContent = t('dgKicker');
-  updateFlightGuide();
-  const dgWake = $('#dream-wake-from-guide');
-  if (dgWake) dgWake.textContent = t('dgWake');
-
-  syncSoundUI();
-  renderContent();
-  // Ensure newly re-rendered [data-rv] elements are visible immediately
-  $$('[data-rv]').forEach((el) => el.classList.add('in'));
-}
-
-function toggleLanguage() {
-  lang = lang === 'en' ? 'zh' : 'en';
-  try { localStorage.setItem(LANG_KEY, lang); } catch {}
-  sound.playClick();
-  applyLanguage();
-}
-
-// ==================== LIVE BEIJING CLOCK ====================
-function startClock() {
-  const el = $('#live-clock');
-  const fmt = new Intl.DateTimeFormat('en-GB', {
-    timeZone: PROFILE.timezone,
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  });
-  const tick = () => {
-    el.textContent = fmt.format(new Date());
   };
-  tick();
-  setInterval(tick, 1000);
+  autoAnim = { rafId: requestAnimationFrame(step) };
 }
 
-// ==================== SOUND CONTROLS ====================
-function syncSoundUI() {
-  const on = sound.enabled;
-  const navBtn = $('#btn-sound');
-  if (navBtn) navBtn.setAttribute('aria-pressed', String(on));
-  const navLbl = $('#sound-label');
-  if (navLbl) navLbl.textContent = on ? t('soundOn') : t('soundOff');
-  const dreamBtn = $('#dream-sound-btn');
-  if (dreamBtn) dreamBtn.textContent = on ? t('soundOn') : t('soundOff');
-}
-
-function toggleSound() {
-  sound.toggle();
-  syncSoundUI();
-  if (sound.enabled) sound.playClick();
-}
-
-// ==================== PRELOADER ====================
-function initPreloader() {
-  const preloader = $('#preloader');
-  preloader.classList.add('is-done');
-  document.body.classList.remove('is-locked');
-  document.body.classList.add('is-entered');
-  shardPortal?.setEntered(true);
-}
-
-// ==================== MEMORY MODAL ====================
-function getModalGroupForWork(work) {
-  if (inDream) return DREAM_MEMORIES;
-  for (const def of CATEGORY_DEFS) {
-    const grp = (catalogItems[def.id] || []).filter((item) => SELECTED_WORKS.includes(item));
-    if (grp.includes(work)) return grp;
-  }
-  return SELECTED_WORKS.filter((w) => w.category === work.category);
-}
-
-function openMemoryModal(idx) {
-  const work = SELECTED_WORKS[idx];
-  if (!work) return;
-  currentModalIdx = idx;
-  const group = getModalGroupForWork(work);
-  const canStep = group.length > 1;
-  $('#mm-prev').hidden = $('#mm-next').hidden = !canStep;
-  sound.playClick();
-
-  $('#mm-index').textContent = `${work.number} — ${work.type.toUpperCase()}`;
-  $('#mm-title').textContent = lang === 'zh' ? work.titleZh : work.title;
-  $('#mm-title-zh').textContent = lang === 'zh' ? work.title : work.titleZh;
-  $('#mm-cover').src = work.cover;
-  $('#mm-cover').alt = work.title;
-  $('#mm-role').textContent = work.role;
-  $('#mm-year').textContent = work.year;
-  $('#mm-stack').textContent = work.stack;
-  $('#mm-summary-en').textContent = work.summaryEn;
-  $('#mm-summary-zh').textContent = work.summaryZh;
-  $('#mm-highlights').innerHTML = work.highlights.map((h) => `<li>${h}</li>`).join('');
-
-  const live = $('#mm-live');
-  live.href = work.liveUrl;
-  live.textContent = t(work.liveLabelKey || 'visitLive');
-  const src = $('#mm-source');
-  if (work.sourceUrl) {
-    src.hidden = false;
-    src.href = work.sourceUrl;
-    src.textContent = work.sourceLabel || t('sourceCode');
-  } else {
-    src.hidden = true;
-  }
-  $('#mm-related-links').innerHTML = (work.relatedLinks || [])
-    .map(({ url, labelKey }) => `<a class="mm-btn-secondary" href="${url}" target="_blank" rel="noopener">${t(labelKey)}</a>`)
-    .join('');
-
-  const extraGallery = (work.gallery || []).slice(1);
-  const galleryEl = $('#mm-gallery');
-  if (extraGallery.length > 0) {
-    galleryEl.hidden = false;
-    galleryEl.innerHTML = extraGallery
-      .map((srcImg) => `<img src="${srcImg}" alt="${work.title}" loading="lazy" />`)
-      .join('');
-  } else {
-    galleryEl.hidden = true;
-    galleryEl.innerHTML = '';
-  }
-
-  const modal = $('#memory-modal');
-  modal.classList.add('is-open');
-  modal.setAttribute('aria-hidden', 'false');
-  if (inDream && dreamWorld) dreamWorld.setPlaying(false);
-}
-
-function closeMemoryModal() {
-  const modal = $('#memory-modal');
-  if (!modal.classList.contains('is-open')) return;
-  modal.classList.remove('is-open');
-  modal.setAttribute('aria-hidden', 'true');
-  if (inDream && dreamWorld && $('#dream-guide').classList.contains('is-hidden')) {
-    dreamWorld.setPlaying(true);
+function cancelReplay({ toEnd = true } = {}) {
+  if (!replayAnim) return;
+  cancelAnimationFrame(replayAnim.rafId);
+  replayAnim = null;
+  sceneCtrl?.setState({ replaying: false, r: 0 });
+  if (toEnd) {
+    pTarget = 100;
+    pSmooth = 100;
+    window.scrollTo(0, pToScrollY(100));
+    syncUI(100);
   }
 }
 
-// ==================== SCROLL CHOREOGRAPHY ====================
-function initScrollEngine() {
-  const awardsSec = $('#awards');
+function startReplayLoop() {
+  cancelAutoAnim();
+  cancelReplay({ toEnd: false });
+  if (reducedMotion) {
+    jumpToP(0);
+    return;
+  }
+  actCopyEl.style.opacity = '0';
+  actCopyEl.dataset.interactive = 'false';
 
-  // Blur-frost reveal observer
-  const io = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('in');
-          io.unobserve(entry.target);
+  const startTime = performance.now();
+  const durationMs = 1200;
+  const step = (now) => {
+    if (!replayAnim) return;
+    const r = clamp((now - startTime) / durationMs, 0, 1);
+    sceneCtrl?.setState({ replaying: true, r });
+    if (debugMode) dbgR.textContent = r.toFixed(2);
+    if (r < 1) {
+      replayAnim.rafId = requestAnimationFrame(step);
+    } else {
+      replayAnim = null;
+      pTarget = 0;
+      pSmooth = 0;
+      window.scrollTo(0, 0);
+      sceneCtrl?.setState({ replaying: false, r: 0, p: 0 });
+      sceneCtrl?.renderOnce();
+      syncUI(0);
+    }
+  };
+  replayAnim = { rafId: requestAnimationFrame(step) };
+}
+
+const overlays = createOverlayManager({
+  getCurrentP: () => pTarget,
+  restoreP: (savedP) => {
+    pTarget = savedP;
+    pSmooth = savedP;
+    window.scrollTo(0, pToScrollY(savedP));
+    sceneCtrl?.setState({ p: savedP });
+    sceneCtrl?.renderOnce();
+    syncUI(savedP);
+  },
+  getSceneSnapshot: () => {
+    const s = sceneCtrl?.getState();
+    return s
+      ? {
+          selectedMapLayer: s.selectedMapLayer,
+          presetIndex: s.presetIndex,
+          towerOrbitYaw: s.towerOrbitYaw,
         }
-      }
-    },
-    { threshold: 0.14 }
-  );
-  $$('[data-rv]').forEach((el) => io.observe(el));
+      : null;
+  },
+  restoreSceneSnapshot: (snap) => {
+    sceneCtrl?.setState(snap);
+    sceneCtrl?.renderOnce();
+  },
+  onFreezeChange: (val) => {
+    frozen = val;
+    sceneCtrl?.setState({ frozen: val });
+    actCopyEl.inert = val;
+  },
+  onJumpToAct: (pVal) => jumpToP(pVal),
+});
 
-  function onScroll() {
-    if (inDream) return;
-    const vh = window.innerHeight || 900;
-    const sy = window.scrollY;
+function buildChapterNavs() {
+  railEl.innerHTML = ACTS.map(
+    (act) => `
+    <button class="rail-dot" type="button" data-jump-p="${act.jumpP}" aria-label="第 ${act.num} 幕：${act.name}">
+      <span class="rail-label">${act.num} · ${act.name}</span>
+    </button>`
+  ).join('');
 
+  mobileChapterMenu.innerHTML = ACTS.map(
+    (act) => `
+    <button class="mobile-ch-item" type="button" data-jump-p="${act.jumpP}">
+      <span>${act.num} · ${act.name}</span>
+      <span style="color:var(--dim);font-size:11px;">${act.jumpP}%</span>
+    </button>`
+  ).join('');
 
-    // Hero -> About progress & past-hero layering switch
-    const heroFrac = Math.max(0, Math.min(1, sy / (vh * 1.4)));
-    document.body.classList.toggle('past-hero', sy > vh * 0.48);
+  fallbackChaptersEl.innerHTML = ACTS.map(
+    (act) => `
+    <button class="fallback-ch-btn" type="button" data-jump-p="${act.jumpP}">
+      ${act.num} ${act.name}
+    </button>`
+  ).join('');
+}
+buildChapterNavs();
 
-    const top = awardsSec.getBoundingClientRect().top;
-    const nightMix = Math.max(0, Math.min(1, (vh * 0.72 - top) / (vh * 0.6)));
-    document.body.classList.toggle('is-night', top < vh * 0.58);
-    shardPortal?.setScrollChoreography({ heroFrac, worksFrac: 0, dreamFrac: 0, awardsFrac: nightMix, nightMix });
-    updateContinuousScrollSpy();
+function renderActLocalPills(act) {
+  const st = sceneCtrl?.getState();
+  if (act.id === 'shape') {
+    actPillBar.hidden = false;
+    actPillBar.innerHTML = MAP_LAYERS.map((layer) => {
+      const active = st?.selectedMapLayer === layer.id || st?.hoveredMapLayer === layer.id;
+      return `<button class="pill-option${active ? ' is-active' : ''}" type="button" data-map-pill="${layer.id}">${layer.name}</button>`;
+    }).join('');
+  } else if (act.id === 'empower') {
+    actPillBar.hidden = false;
+    const presetIdx = st?.presetIndex ?? 0;
+    actPillBar.innerHTML = `<span style="font-size:12px;color:var(--dim);align-self:center;">场景示意：</span>${ACT_3_PRESETS.map(
+      (pr, i) =>
+        `<button class="pill-option${presetIdx === i ? ' is-active' : ''}" type="button" data-preset-pill="${i}">${pr.name}</button>`
+    ).join('')}`;
+  } else {
+    actPillBar.hidden = true;
+    actPillBar.innerHTML = '';
   }
-
-  scrollUpdateFn = onScroll;
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onScroll);
-  onScroll();
-
 }
 
-function showDreamToast(msg, ms = 3200) {
-  const el = $('#dream-toast');
-  if (!el) return;
-  el.textContent = msg;
-  el.classList.add('is-shown');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('is-shown'), ms);
-}
-
-function enterDreamMode(withDive = true) {
-  if (inDream) return;
-  const notice = $('#dream-unavailable');
-  if (!dreamWorld) {
-    try {
-      initDreamBindings();
-    } catch (error) {
-      console.warn('Dream Mode could not initialize.', error);
-      notice.textContent = t('webglUnavailable');
-      $('#dream').scrollIntoView();
-      notice.focus({ preventScroll: true });
-      return;
-    }
-  }
-  notice.textContent = '';
-  inDream = true;
-  closeMemoryModal();
-  sound.stopCharge();
-  sound.playPortalDive(true);
-
-  const veil = $('#portal-veil');
-  const veilText = $('#portal-veil-text');
-  veilText.textContent = 'Falling asleep…';
-
-  if (withDive) {
-    shardPortal?.setDive(true);
-    veil.classList.add('is-active');
-  }
-
-  const delay = withDive ? 560 : 50;
-  setTimeout(() => {
-    document.body.classList.add('in-dream');
-    shardPortal?.setPaused(true);
-    shardPortal?.setDive(false);
-    sound.setMode('dream');
-
-    const layer = $('#dream-layer');
-    layer.classList.add('is-active');
-    layer.setAttribute('aria-hidden', 'false');
-
-    // Show guide if player hasn't started yet; start floating background right away
-    $('#dream-guide').classList.remove('is-hidden');
-    dreamWorld.setReclaimedState(reclaimedState);
-    dreamWorld.start(false);
-
-    setTimeout(() => veil.classList.remove('is-active'), 260);
-    if (window.location.hash !== '#dream-mode') {
-      history.replaceState(null, '', '#dream-mode');
-    }
-  }, delay);
-}
-
-function wakeUpFromDream() {
-  if (!inDream) return;
-  sound.playPortalDive(false);
-
-  const veil = $('#portal-veil');
-  $('#portal-veil-text').textContent = 'Waking up…';
-  veil.classList.add('is-active');
-
-  setTimeout(() => {
-    inDream = false;
-    dreamWorld?.stop();
-    const layer = $('#dream-layer');
-    layer.classList.remove('is-active');
-    layer.setAttribute('aria-hidden', 'true');
-    document.body.classList.remove('in-dream');
-    shardPortal?.setPaused(false);
-    sound.setMode('waking');
-    renderDreamStatusUI();
-
-    if (window.location.hash === '#dream-mode') {
-      history.replaceState(null, '', '#dream');
-    }
-    setTimeout(() => veil.classList.remove('is-active'), 280);
-  }, 420);
-}
-
-// ==================== DREAM HUD & INTERACTIONS ====================
-function formatDreamClock(sec) {
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  const tenth = Math.floor((sec % 1) * 10);
-  return `${pad2(m)}:${pad2(s)}.${tenth}`;
-}
-
-function initDreamBindings() {
-  const reticle = $('#dream-reticle');
-  const heartsEl = $('#dream-hearts');
-  const odFill = $('#dream-od-fill');
-  const odPct = $('#dream-od-pct');
-  const clockEl = $('#dream-clock');
-  const hintEl = $('#dream-hint-line');
-
-  // Render initial hearts
-  const renderHearts = (n, max) => {
-    heartsEl.innerHTML = Array.from({ length: max }, (_, i) =>
-      `<span class="dh-heart ${i < n ? 'is-full' : ''}">♥</span>`
-    ).join('');
-  };
-  renderHearts(3, 3);
-
-  dreamWorld = new DreamWorld($('#dream-canvas'), DREAM_MEMORIES, sound, {
-    onToast: (msg) => showDreamToast(msg),
-    onHudUpdate: ({ elapsed, hearts, maxHearts, overdrive }) => {
-      clockEl.textContent = formatDreamClock(elapsed);
-      renderHearts(hearts, maxHearts);
-      odFill.style.width = `${overdrive}%`;
-      odFill.classList.toggle('is-ready', overdrive >= 100);
-      odPct.textContent = `${overdrive}%`;
-      reticle.classList.toggle('is-overdrive', overdrive >= 100);
-      if (overdrive >= 100) {
-        hintEl.textContent = t('dreamHintReady');
-      } else {
-        hintEl.textContent = t('dreamHintDefault');
-      }
-    },
-    onMemoryReclaimed: (idx, mem, allReclaimed) => {
-      reclaimedState = allReclaimed;
-      saveReclaimed(reclaimedState);
-      renderDreamStatusUI();
-      const count = allReclaimed.filter(Boolean).length;
-      if (count === DREAM_MEMORIES.length) {
-        dreamWorld.setPlaying(false);
-        updateFlightGuide();
-        $('#dream-guide').classList.remove('is-hidden');
-        $('#dream-wake-from-guide').focus();
-        showDreamToast(lang === 'zh' ? '三张封面已收齐，点击上方项目查看详情' : 'All three covers collected. Select a project above to view it.', 5500);
-      } else {
-        showDreamToast(lang === 'zh' ? `已收集 ${count}/3 · ${mem.titleZh}` : `Collected ${count}/3 · ${mem.title}`, 4000);
-      }
-    },
-  });
-
-  // Start floating button in guide
-  const startPlay = () => {
-    if (reclaimedState.every(Boolean)) {
-      reclaimedState = DREAM_MEMORIES.map(() => false);
-      dreamWorld.setReclaimedState(reclaimedState);
-      saveReclaimed(reclaimedState);
-      renderDreamStatusUI();
-      updateFlightGuide();
-    }
-    $('#dream-guide').classList.add('is-hidden');
-    dreamWorld.setPlaying(true);
-    sound.playClick();
-
-  };
-  $('#dream-start-btn').addEventListener('click', startPlay);
-  $('#dream-wake-from-guide').addEventListener('click', wakeUpFromDream);
-  $('#dream-wake-btn').addEventListener('click', wakeUpFromDream);
-  $('#dream-sound-btn').addEventListener('click', toggleSound);
-  $('#dream-guide-toggle').addEventListener('click', () => {
-    const g = $('#dream-guide');
-    const hidden = g.classList.toggle('is-hidden');
-    dreamWorld.setPlaying(hidden);
-  });
-
-  // Dream canvas pointer steering & Overdrive click
-  const dCanvas = $('#dream-canvas');
-  dCanvas.addEventListener('pointermove', (e) => {
-    if (!inDream) return;
-    const nx = (e.clientX / window.innerWidth) * 2 - 1;
-    const ny = -(e.clientY / window.innerHeight) * 2 + 1;
-    dreamWorld.setPointerNDC(nx, ny);
-    reticle.classList.add('is-shown');
-    reticle.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
-  });
-  dCanvas.addEventListener('pointerdown', (e) => {
-    if (!inDream) return;
-    const nx = (e.clientX / window.innerWidth) * 2 - 1;
-    const ny = -(e.clientY / window.innerHeight) * 2 + 1;
-    dreamWorld.setPointerNDC(nx, ny);
-    dreamWorld.triggerOverdrive();
-  });
-
-  // Keyboard controls for Dream Mode
-  window.addEventListener('keydown', (e) => {
-    if (!inDream) return;
-    if (e.code === 'Space') {
-      e.preventDefault();
-      if (!$('#dream-guide').classList.contains('is-hidden')) {
-        startPlay();
-      } else {
-        dreamWorld.triggerOverdrive();
-      }
-      return;
-    }
-    if (e.code === 'Escape') {
-      if ($('#memory-modal').classList.contains('is-open')) {
-        closeMemoryModal();
-      } else {
-        wakeUpFromDream();
-      }
-      return;
-    }
-    dreamWorld.setKey(e.code, true);
-  });
-  window.addEventListener('keyup', (e) => {
-    if (!inDream) return;
-    dreamWorld.setKey(e.code, false);
-  });
-
-  // Clicking a reclaimed HUD shard opens that project's Memory Modal!
-  $('#dream-hud-shards').addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-hud-mem]');
-    if (!btn) return;
-    const mIdx = Number(btn.dataset.hudMem);
-
-    const workIdx = SELECTED_WORKS.findIndex((w) => w.id === DREAM_MEMORIES[mIdx].id);
-    if (workIdx !== -1) openMemoryModal(workIdx);
-  });
-}
-
-// ==================== CUSTOM CURSOR & CARD TILT ====================
-function initPointerEffects() {
-  const cursor = $('#custom-cursor');
-  const pill = $('.cursor-pill', cursor);
-  let cx = -100, cy = -100, tx = -100, ty = -100;
-
-  window.addEventListener('pointermove', (e) => {
-    tx = e.clientX;
-    ty = e.clientY;
-    cursor.classList.toggle('is-visible', !inDream);
-
-    const nx = (e.clientX / window.innerWidth) * 2 - 1;
-    const ny = -(e.clientY / window.innerHeight) * 2 + 1;
-    shardPortal?.setPointer(nx, ny);
-
-    const target = e.target.closest?.('[data-cursor]');
-    const label = target?.dataset.cursor || '';
-
-
-    if (label) {
-      pill.textContent = label;
-      cursor.classList.add('has-label');
-    } else {
-      cursor.classList.remove('has-label');
-    }
-  });
-
-  // Subtle tactile audio hover cue on interactive elements
-  let lastHoverEl = null;
-  document.addEventListener('pointerover', (e) => {
-    const el = e.target.closest?.('[data-cursor], .disc-item, .award-row');
-    if (el && el !== lastHoverEl) {
-      lastHoverEl = el;
-      sound.playHover();
-    }
-  });
-
-  // Subtle 3D tilt on work plates
-  document.addEventListener('pointermove', (e) => {
-    const plate = e.target.closest?.('[data-tilt]');
-    if (!plate) return;
-    const r = plate.getBoundingClientRect();
-    const px = (e.clientX - r.left) / r.width - 0.5;
-    const py = (e.clientY - r.top) / r.height - 0.5;
-    plate.style.transform = `rotateY(${px * 9}deg) rotateX(${-py * 7}deg) scale(1.015)`;
-  });
-  document.addEventListener(
-    'pointerout',
-    (e) => {
-      const plate = e.target.closest?.('[data-tilt]');
-      if (plate && !plate.contains(e.relatedTarget)) {
-        plate.style.transform = '';
-      }
-    },
-    true
-  );
-
-  return function tickCursor() {
-    cx += (tx - cx) * 0.18;
-    cy += (ty - cy) * 0.18;
-    cursor.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
-  };
-}
-
-// ==================== GLOBAL CLICK & UI EVENTS ====================
-function bindUIEvents() {
-  const launcherLink = $('#footer-launcher-link');
-  if (launcherLink) {
-    launcherLink.hidden = !['127.0.0.1', 'localhost'].includes(window.location.hostname);
-  }
-  $('#btn-lang').addEventListener('click', toggleLanguage);
-  $('#dream-lang-btn').addEventListener('click', toggleLanguage);
-  $('#btn-sound').addEventListener('click', toggleSound);
-  $('#enter-dream-cta').addEventListener('click', () => enterDreamMode(true));
-
-
-  const certificateViewer = $('#certificate-viewer');
-  $$('.award-certificate').forEach((link) => {
-    link.addEventListener('click', (event) => {
-      if (!certificateViewer.showModal || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const frame = $('.certificate-frame', link).cloneNode(true);
-      const title = link.closest('article').getAttribute('aria-labelledby');
-      certificateViewer.setAttribute('aria-labelledby', title);
-      $('.certificate-viewer-image', certificateViewer).replaceChildren(frame);
-      certificateViewer.showModal();
-      event.preventDefault();
+function syncUI(pVal) {
+  const activeAct = getActiveActByP(pVal);
+  if (activeAct.index !== lastRenderedActiveIdx) {
+    lastRenderedActiveIdx = activeAct.index;
+    railEl.querySelectorAll('.rail-dot').forEach((btn, i) => {
+      btn.classList.toggle('is-active', i === activeAct.index);
     });
-  });
-
-  $('#work').addEventListener('click', (e) => {
-    const chapterBtn = e.target.closest('[data-jump-chapter]');
-    if (chapterBtn) {
-      const target = document.getElementById(`chapter-${chapterBtn.dataset.jumpChapter}`);
-      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      sound.playClick();
-      return;
-    }
-
-    const jumpBtn = e.target.closest('[data-jump-card]');
-    if (jumpBtn) {
-      const target = document.getElementById(jumpBtn.dataset.jumpCard);
-      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      return;
-    }
-
-    const trigger = e.target.closest('[data-open-work]');
-    if (trigger) {
-      openMemoryModal(Number(trigger.dataset.openWork));
-    }
-  });
-
-  window.addEventListener('hashchange', followCatalogHash);
-
-  function stepProject(step) {
-    const current = SELECTED_WORKS[currentModalIdx];
-    const group = getModalGroupForWork(current);
-    const next = group[(group.indexOf(current) + step + group.length) % group.length];
-    openMemoryModal(SELECTED_WORKS.indexOf(next));
+    mobileChapterMenu.querySelectorAll('.mobile-ch-item').forEach((btn, i) => {
+      btn.classList.toggle('is-active', i === activeAct.index);
+    });
+    fallbackChaptersEl.querySelectorAll('.fallback-ch-btn').forEach((btn, i) => {
+      btn.classList.toggle('is-active', i === activeAct.index);
+    });
+    mobileChapterLabel.textContent = `${activeAct.num} / 08 · ${activeAct.name}`;
   }
 
-  // Modal controls
-  $$('[data-close-modal]').forEach((el) => el.addEventListener('click', closeMemoryModal));
-  $('#mm-prev').addEventListener('click', () => {
-    stepProject(-1);
-  });
-  $('#mm-next').addEventListener('click', () => {
-    stepProject(1);
-  });
-  window.addEventListener('keydown', (e) => {
-    if (!inDream && e.key === 'Escape') closeMemoryModal();
-  });
+  if (replayAnim) return;
 
-}
+  const copyState = getActCopyState(pVal);
+  const { act, opacity, interactive } = copyState;
 
-// ==================== BOOT ====================
-function boot() {
-  applyLanguage();
-  startClock();
-  bindUIEvents();
+  if (currentActId !== act.id) {
+    currentActId = act.id;
+    actLine1.textContent = act.line1;
+    actLine2.textContent = act.line2;
+    actNoteText.textContent = act.note;
+    actPrimaryBtn.textContent = act.ctaLabel;
+    actPrimaryBtn.dataset.action = act.ctaAction;
 
-  initScrollEngine();
-  followCatalogHash();
-  const tickCursor = initPointerEffects();
-  initPreloader();
-
-  try {
-    shardPortal = new ShardPortal($('#shard-canvas'));
-    if (document.body.classList.contains('is-entered')) shardPortal.setEntered(true);
-  } catch (error) {
-    console.warn('The decorative 3D portal could not initialize.', error);
-  }
-
-  window.addEventListener('resize', () => {
-    shardPortal?.resize();
-    dreamWorld?.resize();
-  });
-
-  // Unified RAF loop
-  function frame() {
-    tickCursor();
-    if (!inDream) {
-      shardPortal?.update();
+    if (act.secondaryLabel) {
+      actSecondaryBtn.hidden = false;
+      actSecondaryBtn.textContent = act.secondaryLabel;
+      actSecondaryBtn.dataset.action = act.secondaryAction;
     } else {
-      dreamWorld?.update();
+      actSecondaryBtn.hidden = true;
     }
-    requestAnimationFrame(frame);
+
+    if (act.tertiaryLabel) {
+      actTertiaryBtn.hidden = false;
+      actTertiaryBtn.textContent = act.tertiaryLabel;
+      actTertiaryBtn.dataset.action = act.tertiaryAction;
+    } else {
+      actTertiaryBtn.hidden = true;
+    }
+    actHintEl.textContent = act.hint;
+    renderActLocalPills(act);
   }
-  requestAnimationFrame(frame);
+
+  actCopyEl.style.opacity = String(opacity);
+  actCopyEl.dataset.interactive = String(interactive);
+  actPrimaryBtn.tabIndex = interactive ? 0 : -1;
+  actSecondaryBtn.tabIndex = interactive && !actSecondaryBtn.hidden ? 0 : -1;
+  actTertiaryBtn.tabIndex = interactive && !actTertiaryBtn.hidden ? 0 : -1;
+
+  if (debugMode && sceneCtrl) {
+    const tel = sceneCtrl.getTelemetry();
+    const info = getTransitionDebugInfo(pVal);
+    dbgActLabel.textContent = info.label;
+    dbgP.textContent = pVal.toFixed(1);
+    dbgR.textContent = tel.r.toFixed(2);
+    dbgFov.textContent = tel.fov.toFixed(1);
+    dbgDot.textContent = `(${tel.dotScreenX}, ${tel.dotScreenY})`;
+    dbgScrubP.value = String(pVal);
+  }
 }
 
-boot();
+function runAction(action, triggerEl) {
+  switch (action) {
+    case 'start-explore':
+      startAutoAdvance(14, 1400);
+      break;
+    case 'open-satellite':
+      overlays.openDetail('satellite-gis', triggerEl);
+      break;
+    case 'cycle-preset': {
+      const next = ((sceneCtrl?.getState().presetIndex ?? 0) + 1) % 3;
+      sceneCtrl?.setState({ presetIndex: next });
+      sceneCtrl?.renderOnce();
+      renderActLocalPills(ACTS[2]);
+      break;
+    }
+    case 'open-huanhui':
+      overlays.openDetail('huanhui-ai', triggerEl);
+      break;
+    case 'enter-tower':
+      startAutoAdvance(56, 2100);
+      break;
+    case 'open-tower':
+      overlays.openDetail('celadon-cloud-tower', triggerEl);
+      break;
+    case 'watch-slowmo':
+      jumpToP(56);
+      startAutoAdvance(70, 2400);
+      break;
+    case 'open-index-games':
+      overlays.openIndex('games', 'game-arcade', triggerEl);
+      break;
+    case 'open-memory-menu':
+      overlays.openMemory('films', triggerEl);
+      break;
+    case 'open-about':
+      overlays.openAbout(triggerEl);
+      break;
+    case 'send-email':
+      window.location.href = CONTACT_DATA.mailto;
+      break;
+    case 'copy-email':
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard
+          .writeText(CONTACT_DATA.email)
+          .then(() => overlays.showToast(`已复制邮箱：${CONTACT_DATA.email}`))
+          .catch(() => overlays.showToast(`请手动复制：${CONTACT_DATA.email}`));
+      } else {
+        overlays.showToast(`公开邮箱：${CONTACT_DATA.email}`);
+      }
+      break;
+    case 'replay-loop':
+      startReplayLoop();
+      break;
+  }
+}
+
+// ==================== INITIALIZE THREE.JS OR FALLBACK ====================
+function activateFallbackMode() {
+  canvas.hidden = true;
+  fallbackEl.hidden = false;
+  syncUI(pTarget);
+}
+
+if (forceNoWebGL) {
+  activateFallbackMode();
+} else {
+  try {
+    sceneCtrl = createSceneController(canvas, {
+      onTouchDroplet: () => startAutoAdvance(14, 1400),
+      onMapLayerHover: () => renderActLocalPills(ACTS[1]),
+      onMapLayerSelect: () => renderActLocalPills(ACTS[1]),
+      onPresetChange: () => renderActLocalPills(ACTS[2]),
+      onOpenMemory: (key) => overlays.openMemory(key, actPrimaryBtn),
+    });
+
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      activateFallbackMode();
+    });
+
+    sceneCtrl.setState({ reducedMotion });
+    sceneCtrl.startLoop(() => {
+      if (replayAnim) return;
+      if (reducedMotion) {
+        pSmooth = pTarget;
+      } else {
+        const diff = pTarget - pSmooth;
+        pSmooth = Math.abs(diff) < 0.02 ? pTarget : pSmooth + diff * 0.22;
+      }
+      sceneCtrl.setState({ p: pSmooth });
+      syncUI(pSmooth);
+    });
+  } catch (err) {
+    console.warn('[zaowu] WebGL init fallback:', err);
+    activateFallbackMode();
+  }
+}
+
+// ==================== EVENT WIRING ====================
+document.getElementById('brand-home-btn')?.addEventListener('click', () => {
+  mobileChapterMenu.hidden = true;
+  jumpToP(0);
+});
+
+document.getElementById('open-index-btn')?.addEventListener('click', (e) => {
+  mobileChapterMenu.hidden = true;
+  overlays.openIndex('all', '', e.currentTarget);
+});
+
+mobileChapterBtn?.addEventListener('click', () => {
+  const open = !mobileChapterMenu.hidden;
+  mobileChapterMenu.hidden = open;
+  mobileChapterBtn.setAttribute('aria-expanded', String(!open));
+});
+
+document.addEventListener('click', (e) => {
+  const jumpBtn = e.target.closest('[data-jump-p]');
+  if (jumpBtn) {
+    mobileChapterMenu.hidden = true;
+    mobileChapterBtn.setAttribute('aria-expanded', 'false');
+    jumpToP(parseFloat(jumpBtn.dataset.jumpP) || 0);
+    return;
+  }
+
+  const mapPill = e.target.closest('[data-map-pill]');
+  if (mapPill && sceneCtrl) {
+    const id = parseInt(mapPill.dataset.mapPill, 10);
+    const cur = sceneCtrl.getState().selectedMapLayer;
+    sceneCtrl.setState({ selectedMapLayer: cur === id ? -1 : id });
+    sceneCtrl.renderOnce();
+    renderActLocalPills(ACTS[1]);
+    return;
+  }
+
+  const presetPill = e.target.closest('[data-preset-pill]');
+  if (presetPill && sceneCtrl) {
+    const id = parseInt(presetPill.dataset.presetPill, 10);
+    sceneCtrl.setState({ presetIndex: id });
+    sceneCtrl.renderOnce();
+    renderActLocalPills(ACTS[2]);
+  }
+});
+
+[actPrimaryBtn, actSecondaryBtn, actTertiaryBtn].forEach((btn) => {
+  btn?.addEventListener('click', (e) => {
+    const action = e.currentTarget.dataset.action;
+    if (action) runAction(action, e.currentTarget);
+  });
+});
+
+// Native scroll drives pTarget cleanly
+window.addEventListener(
+  'scroll',
+  () => {
+    if (frozen || replayAnim) return;
+    pTarget = scrollYToP(window.scrollY);
+    if (!sceneCtrl) syncUI(pTarget);
+  },
+  { passive: true }
+);
+
+// Cancel auto-advance on real user gesture
+['wheel', 'touchstart'].forEach((ev) => {
+  window.addEventListener(ev, () => cancelAutoAnim(), { passive: true });
+});
+
+// Pointer drag on canvas (Act 03 preset drag & Act 04 ±30° tower orbit, >8px horizontal threshold)
+let dragStart = null;
+let dragged = false;
+
+canvas?.addEventListener('pointerdown', (e) => {
+  if (frozen || replayAnim) return;
+  dragStart = {
+    x: e.clientX,
+    y: e.clientY,
+    yaw: sceneCtrl?.getState().towerOrbitYaw || 0,
+  };
+  dragged = false;
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (!sceneCtrl) return;
+  sceneCtrl.handlePointerMove(e.clientX, e.clientY);
+
+  if (!dragStart || frozen || replayAnim) return;
+  const dx = e.clientX - dragStart.x;
+  const dy = e.clientY - dragStart.y;
+  if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+    dragged = true;
+    const curP = sceneCtrl.getState().p;
+    if (curP >= 40 && curP <= 45) {
+      const nextYaw = clamp(dragStart.yaw + (dx / 180) * 0.52, -0.52, 0.52);
+      sceneCtrl.setState({ towerOrbitYaw: nextYaw });
+    }
+  }
+});
+
+window.addEventListener('pointerup', (e) => {
+  if (dragStart && dragged && sceneCtrl) {
+    const curP = sceneCtrl.getState().p;
+    if (curP >= 26 && curP <= 31) {
+      const dx = e.clientX - dragStart.x;
+      if (Math.abs(dx) > 28) {
+        const cur = sceneCtrl.getState().presetIndex;
+        const next = (cur + (dx > 0 ? 1 : 2)) % 3;
+        sceneCtrl.setState({ presetIndex: next });
+        renderActLocalPills(ACTS[2]);
+      }
+    }
+  }
+  dragStart = null;
+});
+
+canvas?.addEventListener('click', (e) => {
+  if (dragged) {
+    dragged = false;
+    return;
+  }
+  sceneCtrl?.handleClick(e.clientX, e.clientY);
+});
+
+// Keyboard shortcuts when no overlay is open
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && replayAnim) {
+    e.preventDefault();
+    cancelReplay({ toEnd: true });
+    return;
+  }
+  if (overlays.isOpen() || frozen) return;
+  const tag = e.target?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+  const curAct = getActiveActByP(pTarget);
+  if (e.key === 'PageDown') {
+    e.preventDefault();
+    const next = ACTS[Math.min(ACTS.length - 1, curAct.index + 1)];
+    jumpToP(next.jumpP, { smooth: true });
+  } else if (e.key === 'PageUp') {
+    e.preventDefault();
+    const prev = ACTS[Math.max(0, curAct.index - 1)];
+    jumpToP(prev.jumpP, { smooth: true });
+  } else if (e.key === 'Home') {
+    e.preventDefault();
+    jumpToP(0);
+  } else if (e.key === 'End') {
+    e.preventDefault();
+    jumpToP(100);
+  }
+});
+
+// Preserve exact p on viewport resize / mobile orientation change
+window.addEventListener('resize', () => {
+  const savedP = pTarget;
+  sceneCtrl?.resize();
+  if (!frozen) {
+    window.scrollTo(0, pToScrollY(savedP));
+    pTarget = savedP;
+    pSmooth = savedP;
+    sceneCtrl?.setState({ p: savedP });
+    sceneCtrl?.renderOnce();
+    syncUI(savedP);
+  }
+});
+
+document.addEventListener('visibilitychange', () => {
+  sceneCtrl?.setState({ hidden: document.hidden });
+});
+
+reducedMotionQuery.addEventListener('change', (e) => {
+  reducedMotion = e.matches;
+  sceneCtrl?.setState({ reducedMotion });
+});
+
+// Deep-link hash routing (#work, #work-ui, #cold-chain, #contact, #about, etc.)
+function handleInitialRoute() {
+  if (initialPParam !== null) {
+    jumpToP(initialPParam);
+  } else {
+    const hash = window.location.hash;
+    if (hash === '#work') overlays.openIndex('all');
+    else if (hash === '#work-ui') overlays.openIndex('ui');
+    else if (hash === '#work-code') overlays.openIndex('code');
+    else if (hash === '#work-games') overlays.openIndex('games', 'game-arcade');
+    else if (hash === '#work-films' || hash === '#ai-films') overlays.openIndex('films', 'tomorrow-children');
+    else if (hash === '#cold-chain') overlays.openDetail('cold-chain');
+    else if (hash === '#contact') jumpToP(100);
+    else if (hash === '#about') jumpToP(84);
+    else syncUI(0);
+  }
+}
+handleInitialRoute();
+
+// Debug HUD (?debug=1)
+if (debugMode) {
+  debugHud.hidden = false;
+  dbgScrubP.addEventListener('input', (e) => {
+    cancelReplay({ toEnd: false });
+    jumpToP(parseFloat(e.target.value));
+  });
+  dbgScrubR.addEventListener('input', (e) => {
+    cancelAutoAnim();
+    const r = parseFloat(e.target.value);
+    sceneCtrl?.setState({ replaying: true, r });
+    sceneCtrl?.renderOnce();
+    dbgR.textContent = r.toFixed(2);
+    const tel = sceneCtrl?.getTelemetry();
+    if (tel) {
+      dbgFov.textContent = tel.fov.toFixed(1);
+      dbgDot.textContent = `(${tel.dotScreenX}, ${tel.dotScreenY})`;
+    }
+  });
+  document.getElementById('dbg-replay-btn')?.addEventListener('click', () => {
+    cancelAutoAnim();
+    sceneCtrl?.setState({ replaying: true, r: 0.7 });
+    sceneCtrl?.renderOnce();
+    dbgScrubR.value = '0.7';
+    dbgR.textContent = '0.70';
+    const tel = sceneCtrl?.getTelemetry();
+    if (tel) {
+      dbgFov.textContent = tel.fov.toFixed(1);
+      dbgDot.textContent = `(${tel.dotScreenX}, ${tel.dotScreenY})`;
+    }
+  });
+  document.getElementById('dbg-close-btn')?.addEventListener('click', () => {
+    debugHud.hidden = true;
+  });
+}
+
+// Deterministic verification handle
+window.__ZAOWU_DEBUG__ = {
+  setP(p) {
+    cancelReplay({ toEnd: false });
+    jumpToP(p);
+  },
+  setR(r) {
+    cancelAutoAnim();
+    sceneCtrl?.setState({ replaying: true, r });
+    sceneCtrl?.renderOnce();
+  },
+  exitReplay() {
+    sceneCtrl?.setState({ replaying: false, r: 0 });
+    sceneCtrl?.renderOnce();
+  },
+  getState: () => ({
+    pTarget,
+    pSmooth,
+    frozen,
+    replaying: Boolean(replayAnim || sceneCtrl?.getState().replaying),
+    currentActId,
+    overlayDepth: overlays.getStackDepth(),
+    overlayTop: overlays.getTopName(),
+    reducedMotion,
+    webglActive: Boolean(sceneCtrl),
+  }),
+  getTelemetry: () => sceneCtrl?.getTelemetry() || null,
+  openIndex: (cat, id) => overlays.openIndex(cat, id),
+  openMemory: (tab) => overlays.openMemory(tab),
+  openDetail: (id) => overlays.openDetail(id),
+};
