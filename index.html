@@ -12,34 +12,34 @@
     }
   </script>
   <title>造物 V2 · 傅鸿博 · 设计与交互作品集</title>
-  <meta name="description" content="傅鸿博个人作品集《造物》V2 交互原型：八幕连续三维体验、作品索引、获奖实证与联系方式。" />
+  <meta name="description" content="傅鸿博个人作品集《造物》V2：五幕光学交互体验、19 件精选作品索引、获奖实证与联系方式。" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='11' fill='none' stroke='%23e8eef7' stroke-width='2'/><circle cx='16' cy='16' r='4.5' fill='%231647d6'/></svg>" />
 </head>
 <body>
-  <!-- Native vertical scroll timeline track (no old long page after Act 08) -->
+  <!-- Native vertical scroll timeline track (no legacy long page after Act 05) -->
   <div id="scroll-track" class="scroll-track" aria-hidden="true"></div>
 
-  <!-- Fixed full-viewport 3D stage & minimal shell -->
+  <!-- Fixed full-viewport cinema stage -->
   <main id="stage" class="stage" tabindex="-1">
-    <canvas id="zaowu-canvas" class="zaowu-canvas" aria-hidden="true"></canvas>
+    <canvas id="cinema-canvas" class="cinema-canvas" aria-hidden="true"></canvas>
 
-    <!-- Static WebGL fallback when WebGL is disabled/unavailable -->
-    <section id="webgl-fallback" class="webgl-fallback" hidden aria-live="polite">
-      <div class="fallback-card">
-        <p class="fallback-badge">静态章节视图 · WebGL 不可用</p>
-        <p class="fallback-desc">当前浏览器未开启 3D 加速，可使用下方章节切换按钮与「作品索引 ↗」浏览全部作品、奖项、分享与联系入口。</p>
-        <div id="fallback-chapters" class="fallback-chapters"></div>
-      </div>
-    </section>
+    <!-- Crisp static fallback when WebGL is disabled/unavailable (?nowebgl=1) -->
+    <div id="fallback-stage" class="fallback-stage" hidden aria-hidden="true">
+      <img id="fallback-plate-img" src="./assets/cinema/plates/01-touch.webp" alt="" />
+    </div>
 
-    <!-- Persistent minimal top bar -->
+    <!-- Whisper-soft full-height left optical feather (zero dark rectangle box) -->
+    <div class="left-atmosphere" aria-hidden="true"></div>
+
+    <!-- Persistent minimal top navigation (Milkinside Mural editorial clarity) -->
     <header class="top-shell">
       <button id="brand-home-btn" class="brand-btn" type="button" aria-label="回到第一幕：触碰">
         FU HONGBO
       </button>
       <div class="top-actions">
+        <button id="top-about-btn" class="nav-link-btn" type="button">关于</button>
         <button id="mobile-chapter-btn" class="mobile-chapter-btn" type="button" aria-expanded="false" aria-controls="mobile-chapter-menu">
-          <span id="mobile-chapter-label">01 / 08 · 触碰</span>
+          <span id="mobile-chapter-label">01 / 05</span>
         </button>
         <button id="open-index-btn" class="index-pill" type="button">
           <span>作品索引</span><span aria-hidden="true">↗</span>
@@ -50,46 +50,47 @@
     <!-- Mobile chapter popover menu -->
     <nav id="mobile-chapter-menu" class="mobile-chapter-menu" aria-label="章节跳转" hidden></nav>
 
-    <!-- Desktop right 8-dot chapter rail -->
-    <nav id="chapter-rail" class="chapter-rail" aria-label="八幕进度导航"></nav>
+    <!-- Desktop right 5-dot rail + NEXT indicator -->
+    <aside class="right-rail-wrap" aria-label="五幕进度导航">
+      <button id="rail-next-btn" class="rail-next-btn" type="button" title="进入下一幕">NEXT</button>
+      <nav id="chapter-rail" class="chapter-rail"></nav>
+    </aside>
 
-    <!-- Foreground act copy & local action slot -->
+    <!-- Floating Act 04 optical lens hotspots on right -->
+    <div id="memory-hotspots" class="memory-hotspots" hidden></div>
+
+    <!-- Foreground pure white editorial typography (zero dark card scrim) -->
     <section id="act-copy" class="act-copy" aria-live="polite">
-      <div class="act-scrim" aria-hidden="true"></div>
-      <div class="act-copy-inner">
-        <h1 class="act-title">
-          <span id="act-line1" class="act-line1">我把想象</span>
-          <span id="act-line2" class="act-line2">变成可以触碰的世界。</span>
-        </h1>
-        <p class="act-note">
-          <span class="act-dash" aria-hidden="true"></span>
-          <span id="act-note-text">傅鸿博 / 交互设计师</span>
-        </p>
-        <div id="act-pill-bar" class="act-pill-bar" hidden></div>
-        <div class="act-actions">
-          <button id="act-primary-cta" class="cta-pill" type="button">开始探索 ↓</button>
-          <button id="act-secondary-cta" class="cta-ghost" type="button" hidden></button>
-          <button id="act-tertiary-cta" class="cta-ghost" type="button" hidden></button>
+      <h1 class="act-title">
+        <span id="act-line1" class="act-line1">我把想象</span>
+        <span id="act-line2" class="act-line2">变成可以触碰的世界。</span>
+      </h1>
+      <div class="act-sub-row">
+        <span class="act-dash" aria-hidden="true"></span>
+        <div class="act-sub-col">
+          <p id="act-note-text" class="act-note-text">傅鸿博 · 产品与交互设计师</p>
+          <p id="act-detail-summary" class="act-detail-summary" hidden></p>
         </div>
-        <p id="act-hint" class="act-hint"></p>
       </div>
+
+      <div id="act-pill-bar" class="act-pill-bar" hidden></div>
+
+      <div class="act-actions">
+        <button id="act-primary-cta" class="cta-pill" type="button">开始探索 ↓</button>
+        <button id="act-secondary-cta" class="cta-ghost" type="button" hidden></button>
+        <button id="act-tertiary-cta" class="cta-ghost" type="button" hidden></button>
+      </div>
+      <p id="act-hint" class="act-hint"></p>
     </section>
 
-    <!-- ?debug=1 developer telemetry HUD (hidden by default) -->
-    <aside id="debug-hud" class="debug-hud" hidden aria-label="白模调试层">
-      <div class="dbg-row"><strong>《造物》V2 调试</strong><span id="dbg-act-label">01 触碰</span></div>
+    <!-- Optional ?debug=1 telemetry HUD (hidden by default) -->
+    <aside id="debug-hud" class="debug-hud" hidden aria-label="光学阶段调试">
+      <div class="dbg-row"><strong>《造物》V2 光学版</strong><span id="dbg-mode-tag">plates</span></div>
       <div class="dbg-grid">
         <span>p: <b id="dbg-p">0.0</b>%</span>
-        <span>r: <b id="dbg-r">0.00</b></span>
-        <span>FOV: <b id="dbg-fov">34.0</b>°</span>
-        <span>蓝点: <b id="dbg-dot">(73, 34)</b></span>
+        <span>幕次: <b id="dbg-act">01</b></span>
       </div>
-      <div class="dbg-controls">
-        <label>p: <input id="dbg-scrub-p" type="range" min="0" max="100" step="0.5" value="0" /></label>
-        <label>r: <input id="dbg-scrub-r" type="range" min="0" max="1" step="0.02" value="0" /></label>
-        <button id="dbg-replay-btn" type="button">回看 r=0.70</button>
-        <button id="dbg-close-btn" type="button">隐藏</button>
-      </div>
+      <label class="dbg-range-row">p <input id="dbg-scrub-p" type="range" min="0" max="100" step="0.5" value="0" /></label>
     </aside>
   </main>
 
@@ -102,9 +103,7 @@
           <p class="overlay-kicker">WORKS INDEX · 19 PROJECTS</p>
           <h2 id="idx-title" class="overlay-title">作品索引</h2>
         </div>
-        <div class="overlay-head-actions">
-          <button id="idx-close-btn" class="icon-close-btn" type="button" data-close-layer="index">关闭 [Esc]</button>
-        </div>
+        <button id="idx-close-btn" class="icon-close-btn" type="button" data-close-layer="index">关闭 [Esc]</button>
       </header>
 
       <div class="index-body">
@@ -123,19 +122,19 @@
     </div>
   </div>
 
-  <!-- ==================== LAYER 1B: ACT 06 MEMORY SHEET ==================== -->
+  <!-- ==================== LAYER 1B: ACT 04 MEMORY SHEET ==================== -->
   <div id="memory-overlay" class="overlay-layer" role="dialog" aria-modal="true" aria-labelledby="mem-title" hidden>
     <div class="overlay-backdrop" data-close-layer="memory"></div>
     <div class="overlay-panel memory-panel">
       <header class="overlay-head">
         <div>
-          <p class="overlay-kicker">ACT 06 · 记忆切片</p>
+          <p class="overlay-kicker">ACT 04 · 记忆与实证</p>
           <h2 id="mem-title" class="overlay-title">影像、获奖与分享</h2>
         </div>
         <button class="icon-close-btn" type="button" data-close-layer="memory">关闭 [Esc]</button>
       </header>
       <div class="mem-tabs" role="tablist">
-        <button class="mem-tab" data-mem-tab="films" type="button">影像 · 8 件</button>
+        <button class="mem-tab" data-mem-tab="films" type="button">AI 影像 · 8 件</button>
         <button class="mem-tab" data-mem-tab="awards" type="button">获奖与证书</button>
         <button class="mem-tab" data-mem-tab="talks" type="button">WaytoAGI 分享</button>
       </div>
@@ -149,8 +148,8 @@
     <div class="overlay-panel compact-panel">
       <header class="overlay-head">
         <div>
-          <p class="overlay-kicker">ACT 07 · CREATOR</p>
-          <h2 id="abt-title" class="overlay-title">傅鸿博 · 产品与交互设计师</h2>
+          <p class="overlay-kicker">FU HONGBO · DESIGNER WHO CODES</p>
+          <h2 id="abt-title" class="overlay-title">关于傅鸿博</h2>
         </div>
         <button class="icon-close-btn" type="button" data-close-layer="about">关闭 [Esc]</button>
       </header>

@@ -1,6 +1,6 @@
 # Personal portfolio · change log and handoff
 
-Last updated: 2026-12-18
+Last updated: 2026-12-19
 
 Project: iiiiihb66/fhb-dream-showcase
 
@@ -8,7 +8,8 @@ This document carries the portfolio decisions and current release state between 
 
 ## Current release state
 
-- Local 《造物》V2 greybox prototype, 2026-12-18. [Opening](http://127.0.0.1:4404/) · [Debug HUD](http://127.0.0.1:4404/?debug=1). Branch `codex/zaowu` in `/Users/fuhongbo/.codex/worktrees/zaowu/dream-showcase`, local tag `preview-zaowu-v2-whitebox-2026-12-18`, backup tag `preview-before-zaowu-2026-12-18` (pointing to `b9b53ae`). Local preview only; no push or deployment.
+- Local 《造物》V2 Cinema optical study (方案一), 2026-12-19. [Opening](http://127.0.0.1:4404/) · [Debug HUD](http://127.0.0.1:4404/?debug=1). Branch `codex/zaowu-cinema` in `/Users/fuhongbo/.codex/worktrees/zaowu/dream-showcase`, local tag `preview-zaowu-v2-cinema-2026-12-19`. Prior greybox prototype preserved on branch `codex/zaowu` / tag `preview-zaowu-v2-whitebox-2026-12-18`. Local preview only; no push or deployment.
+- Local 《造物》V2 greybox prototype, 2026-12-18. Branch `codex/zaowu`, local tag `preview-zaowu-v2-whitebox-2026-12-18`, backup tag `preview-before-zaowu-2026-12-18` (pointing to `b9b53ae`). Local preview only; no push or deployment.
 - Local 《浮冰》 study, 2026-12-16. [Home](http://127.0.0.1:4402/) · [Practice](http://127.0.0.1:4402/#skills) · [Projects](http://127.0.0.1:4402/#work). Branch `codex/floe`, commit tagged `preview-floe-2026-12-16`. Public sites remain unchanged.
 
 - Local Prism study, 2026-12-16. [Home](http://127.0.0.1:4400/) · [Skills](http://127.0.0.1:4400/#skills) · [Projects](http://127.0.0.1:4400/#work). Public sites remain unchanged.
@@ -232,3 +233,17 @@ The user felt the old crystal was far from the reference and wanted a fresh stud
 - Added `?debug=1`, `?p=`, `?nowebgl=1` static chapter fallback, and `prefers-reduced-motion` support.
 
 **Checks & delivery** — Built `dist/index.html` (613.0 KB) via `npm run build` and verified `http://127.0.0.1:4404/` in headless Chrome with SwiftShader: zero HTTP 404s or page errors, `19` works / `4` cold-chain links, `p=50` overlay recovery (`diff: 0`), two-layer awards lightbox closing, Act 08 end-stop + 2x replay, `1280×720` / `1440×900` desktop and `390×844` / `320×640` simulated mobile viewports. Physical phones and third-party external links remain untested. Recorded 16 CSV keyframes, 4 simulated mobile captures, 38s frame-synthesized walkthrough MP4, and `验收记录.md` in `ui web/交付物/造物_V2_白模交付_20261218/`. Local-only branch `codex/zaowu`, tagged `preview-zaowu-v2-whitebox-2026-12-18` (backup tag `preview-before-zaowu-2026-12-18` at `b9b53ae`). Not pushed or deployed.
+
+### 2026-12-19 · 造物 V2 · 电影级光学版（方案一）
+
+**User goal** — After reviewing the greybox prototype, the user felt the procedural Three.js greybox geometry lacked the calm luxury, seamless glass hand, and refined lighting of the Milkinside《Mural》reference video, and chose **Plan 1**: cinema-grade text-free 16:9 optical plates + WebGL optical refraction/morph shader + drop-in video frame-sequence pipeline, serving locally on port `4404`.
+
+**Implementation**
+
+- Branched `codex/zaowu-cinema` from `codex/zaowu` (`4ef9e5c`), leaving the greybox branch and tag intact.
+- Generated 5 cohesive 1920×1080 text-free optical glass plates (`01-touch` through `05-create`, converted to ~251 KB total WebP in `public/assets/cinema/plates/`) pairing cool silver-mist left negative space with sculptural optical glass geometry.
+- Built `src/webgl/cinemaStage.js` (single-pass OrthographicCamera GLSL fragment shader with pointer parallax, interactive refractive hover ripple, liquid caustic & chromatic dispersion morph transitions, portrait mobile framing adjustment, and seamless automatic switch to frame-sequence playback via `src/data/sequenceConfig.js` and `npm run extract-frames`).
+- Redesigned foreground shell (`index.html`, `src/styles/cinema.css`, `src/timeline.js`, `src/main.js`) into 5 distilled acts (`触碰`, `造器`, `入境`, `记忆`, `共创`) with Milkinside floating white typography (zero dark box scrim), Act 02 product switcher pills, Act 04 floating optical hotspots, right 5-dot rail + `NEXT`, full 19-work overlays (`6/3/2/8`), all 4 `cold-chain` links, and `?nowebgl=1` plate fallback.
+- Saved full-res PNG master plates, real-Chrome captures, and 4 Seedance 2.0 / 即梦 first-to-last-frame prompts in `ui web/交付物/造物_V2_电影级母片与视频提示词/`.
+
+**Checks & version** — Built `dist/index.html` (526.9 KB) via `npm run build` and verified `http://127.0.0.1:4404/` in headless Chrome: `webgl_active: true`, zero console/page/HTTP 404 errors, `19` works, all 4 `cold-chain` links, `p=38` overlay recovery (`p=38`), Act 04 hotspot -> certificate lightbox close, Act 05 end-stop + replay to `p=0`, `320×640` no horizontal overflow, and `?nowebgl=1` fallback. Physical mobile devices and Seedance generated transition video sequences remain unverified until user provides the 4 clips. Local commit tagged `preview-zaowu-v2-cinema-2026-12-19` on `codex/zaowu-cinema`. Not pushed or deployed.

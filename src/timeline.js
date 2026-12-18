@@ -1,3 +1,11 @@
+export const PLATE_URLS = [
+  './assets/cinema/plates/01-touch.webp',
+  './assets/cinema/plates/02-shape.webp',
+  './assets/cinema/plates/03-tower.webp',
+  './assets/cinema/plates/04-memory.webp',
+  './assets/cinema/plates/05-create.webp',
+];
+
 export const ACTS = [
   {
     id: 'touch',
@@ -5,146 +13,86 @@ export const ACTS = [
     num: '01',
     name: '触碰',
     dwellStart: 0,
-    dwellEnd: 4,
+    dwellEnd: 9,
     jumpP: 0,
-    exitStart: 4,
-    exitEnd: 12,
-    anchorP: 8,
+    exitStart: 9,
+    exitEnd: 21,
+    anchorP: 15,
     line1: '我把想象',
     line2: '变成可以触碰的世界。',
-    note: '傅鸿博 / 交互设计师',
+    note: '傅鸿博 · 产品与交互设计师',
     ctaLabel: '开始探索 ↓',
     ctaAction: 'start-explore',
     secondaryLabel: '',
     secondaryAction: '',
-    hint: '向下滚动，或轻触悬停液滴继续',
+    hint: '向下滚动进入光学世界，右上「作品索引 ↗」随时浏览全部 19 件作品',
   },
   {
     id: 'shape',
     index: 1,
     num: '02',
-    name: '塑形',
-    dwellStart: 12,
-    dwellEnd: 17,
-    jumpP: 14,
-    exitStart: 17,
-    exitEnd: 26,
-    anchorP: 22,
-    line1: '看见轨迹',
-    line2: '也看见覆盖范围。',
-    note: '卫星遥感平台',
-    ctaLabel: '查看项目 ↗',
-    ctaAction: 'open-satellite',
+    name: '造器',
+    dwellStart: 21,
+    dwellEnd: 32,
+    jumpP: 25,
+    exitStart: 32,
+    exitEnd: 44,
+    anchorP: 38,
+    line1: '以系统与光学，',
+    line2: '重塑 AI 产品体验。',
+    note: '卫星遥感平台 · 幻绘 AI · 选车有据',
+    ctaLabel: '查看项目详情 ↗',
+    ctaAction: 'open-selected-shape',
     secondaryLabel: '',
     secondaryAction: '',
-    hint: '点选或悬停三层地图可抬升查看 · 再次点击复位',
+    hint: '点选上方项目标签切换摘要，随时打开完整案例与设计系统',
   },
   {
-    id: 'empower',
+    id: 'tower',
     index: 2,
     num: '03',
-    name: '赋能',
-    dwellStart: 26,
-    dwellEnd: 31,
-    jumpP: 28,
-    exitStart: 31,
-    exitEnd: 40,
-    anchorP: 36,
-    line1: '同一件商品',
-    line2: '不同的画面。',
-    note: '幻绘 AI',
-    ctaLabel: '切换布景',
-    ctaAction: 'cycle-preset',
-    secondaryLabel: '查看项目 ↗',
-    secondaryAction: 'open-huanhui',
-    hint: '场景示意（三套离线预设）· 点击镜片或横拖切换布景',
-  },
-  {
-    id: 'palm-world',
-    index: 3,
-    num: '04',
-    name: '掌中世界',
-    dwellStart: 40,
-    dwellEnd: 45,
-    jumpP: 42,
-    exitStart: 45,
-    exitEnd: 54,
-    anchorP: 50,
-    line1: '父亲画了一座塔。',
-    line2: '我想走进去。',
-    note: '青瓷云塔',
-    ctaLabel: '进入云塔',
-    ctaAction: 'enter-tower',
-    secondaryLabel: '查看原作 ↗',
-    secondaryAction: 'open-tower',
-    hint: '在塔前横拖可 ±30° 绕塔观察 · 向下滚动穿门入塔',
-  },
-  {
-    id: 'out-of-control',
-    index: 4,
-    num: '05',
-    name: '失控',
-    dwellStart: 54,
-    dwellEnd: 58,
-    jumpP: 56,
-    exitStart: 58,
-    exitEnd: 68,
-    anchorP: 62,
-    line1: '失去控制的',
-    line2: '那一瞬间。',
-    note: '游戏与动态影像',
-    ctaLabel: '观看慢镜',
-    ctaAction: 'watch-slowmo',
-    secondaryLabel: '游戏与影像',
-    secondaryAction: 'open-index-games',
-    hint: '继续向下滚动或点「观看慢镜」体验追逐、压缩与分离',
+    name: '入境',
+    dwellStart: 44,
+    dwellEnd: 55,
+    jumpP: 48,
+    exitStart: 55,
+    exitEnd: 67,
+    anchorP: 61,
+    line1: '父亲画了一座塔，',
+    line2: '我想让人走进去。',
+    note: '青瓷云塔 · 3D 互动叙事',
+    ctaLabel: '查看云塔详情 ↗',
+    ctaAction: 'open-tower',
+    secondaryLabel: '电脑端试玩 ↗',
+    secondaryAction: 'play-tower',
+    hint: '以父亲黑白钢笔画为起点构建的 Three.js 浏览器步行与飞行世界',
   },
   {
     id: 'memory',
-    index: 5,
-    num: '06',
+    index: 3,
+    num: '04',
     name: '记忆',
-    dwellStart: 68,
-    dwellEnd: 73,
-    jumpP: 70,
-    exitStart: 73,
-    exitEnd: 82,
-    anchorP: 78,
-    line1: '时间停下',
-    line2: '记忆浮现。',
-    note: '影像、获奖与分享',
+    dwellStart: 67,
+    dwellEnd: 78,
+    jumpP: 71,
+    exitStart: 78,
+    exitEnd: 89,
+    anchorP: 84,
+    line1: '时间停下，',
+    line2: '记忆与实证浮现。',
+    note: 'AI 影像 · 荣誉证书 · WaytoAGI 分享',
     ctaLabel: '探索记忆',
     ctaAction: 'open-memory-menu',
     secondaryLabel: '',
     secondaryAction: '',
-    hint: '点击右侧三片透镜（影像 / 获奖 / 分享）原地打开真实记录',
+    hint: '点击右侧任意光学透镜标签，原地打开影像作品、获奖实证或现场分享',
   },
   {
-    id: 'creator',
-    index: 6,
-    num: '07',
-    name: '造物者',
-    dwellStart: 82,
-    dwellEnd: 87,
-    jumpP: 84,
-    exitStart: 87,
-    exitEnd: 96,
-    anchorP: 92,
-    line1: '你好，',
-    line2: '我是傅鸿博。',
-    note: '产品与交互设计师',
-    ctaLabel: '关于我 ↗',
-    ctaAction: 'open-about',
-    secondaryLabel: '',
-    secondaryAction: '',
-    hint: '继续向前靠近工作室窗面，指尖即将相遇',
-  },
-  {
-    id: 'next-creation',
-    index: 7,
-    num: '08',
-    name: '下一次创造',
-    dwellStart: 96,
+    id: 'create',
+    index: 4,
+    num: '05',
+    name: '共创',
+    dwellStart: 89,
     dwellEnd: 100,
     jumpP: 100,
     exitStart: 100,
@@ -152,46 +100,54 @@ export const ACTS = [
     anchorP: 100,
     line1: '下一个世界，',
     line2: '我们一起创造。',
-    note: '联系傅鸿博',
+    note: '开放合作、产品设计与创意工程交流',
     ctaLabel: '发邮件 ↗',
     ctaAction: 'send-email',
     secondaryLabel: '复制邮箱',
     secondaryAction: 'copy-email',
     tertiaryLabel: '重新体验',
     tertiaryAction: 'replay-loop',
-    hint: '主线已至终点 · 点击「重新体验」主动回看液滴再生',
+    hint: '主线已至终点 · 也可通过「关于」或「作品索引 ↗」深入查看全部作品',
   },
 ];
 
-export const KEYFRAME_ROWS = [
-  { id: 1, name: '触碰', type: '停留', axis: 'p', val: 0 },
-  { id: 2, name: '指尖压膜', type: '转场', axis: 'p', val: 8 },
-  { id: 3, name: '塑形', type: '停留', axis: 'p', val: 14 },
-  { id: 4, name: '牵丝离图', type: '转场', axis: 'p', val: 22 },
-  { id: 5, name: '赋能', type: '停留', axis: 'p', val: 28 },
-  { id: 6, name: '球中塔影', type: '转场', axis: 'p', val: 36 },
-  { id: 7, name: '掌中世界', type: '停留', axis: 'p', val: 42 },
-  { id: 8, name: '穿塔仰视', type: '转场', axis: 'p', val: 50 },
-  { id: 9, name: '失控', type: '停留', axis: 'p', val: 56 },
-  { id: 10, name: '接触峰值', type: '转场', axis: 'p', val: 62 },
-  { id: 11, name: '记忆', type: '停留', axis: 'p', val: 70 },
-  { id: 12, name: '指纹与胶片', type: '转场', axis: 'p', val: 78 },
-  { id: 13, name: '造物者', type: '停留', axis: 'p', val: 84 },
-  { id: 14, name: '两指相遇', type: '转场', axis: 'p', val: 92 },
-  { id: 15, name: '下一次创造', type: '停留', axis: 'p', val: 100 },
-  { id: 16, name: '液滴再生', type: '转场', axis: 'r', val: 0.7 },
+export const SHAPE_WORKS = [
+  {
+    id: 'satellite-gis',
+    label: '卫星遥感平台',
+    summary: '全球空间数据统筹与卫星遥感任务调度，整合过境轨迹预测、多光谱覆盖与 GIS 层级交互。',
+  },
+  {
+    id: 'huanhui-ai',
+    label: '幻绘 AI',
+    summary: '面向中小商家的电商视觉生成工作流，从单张商品白底图提炼卖点、版式并批量生成详情页。',
+  },
+  {
+    id: 'used-car-a2a',
+    label: '选车有据 A2A',
+    summary: '多智能体 A2A 二手车协作工作台，自然语言提出需求并实时观测选车、查档、估价与议价协作流。',
+  },
 ];
 
-export const ACT_3_PRESETS = [
-  { id: 'neutral', name: '中性哑光', desc: '漫射柔光棚拍底色' },
-  { id: 'vertical', name: '竖向纹理', desc: '纵向玻璃条纹折射光感' },
-  { id: 'hardlight', name: '侧向硬光', desc: '锐利斜射高光与深影对比' },
-];
-
-export const MAP_LAYERS = [
-  { id: 0, name: '顶层 · 卫星轨道与蓝点定位', tag: '过境轨迹预测' },
-  { id: 1, name: '中层 · 海岸线矢量与测绘网格', tag: '多光谱地理底图' },
-  { id: 2, name: '底层 · 覆盖条带与星地投影', tag: '成像覆盖范围' },
+export const MEMORY_HOTSPOTS = [
+  {
+    tab: 'films',
+    kicker: 'AI 影像',
+    title: '《明天的孩子》等 8 部作品',
+    desktopPos: { left: '55%', top: '32%' },
+  },
+  {
+    tab: 'awards',
+    kicker: '荣誉实证',
+    title: '瓦卡奖 · 百大艺术家 · 靳埭强',
+    desktopPos: { left: '80%', top: '35%' },
+  },
+  {
+    tab: 'talks',
+    kicker: '现场分享',
+    title: 'WaytoAGI 幻绘 AI 演讲',
+    desktopPos: { left: '69%', top: '76%' },
+  },
 ];
 
 export function clamp(v, min, max) {
@@ -203,19 +159,13 @@ export function smoothstep(edge0, edge1, x) {
   return t * t * (3 - 2 * t);
 }
 
-export function lerp(a, b, t) {
-  return a + (b - a) * t;
-}
-
 export function getActiveActByP(p) {
   const clamped = clamp(p, 0, 100);
   for (let i = 0; i < ACTS.length; i++) {
     const act = ACTS[i];
     const prevAnchor = i === 0 ? -1 : ACTS[i - 1].anchorP;
     const nextAnchor = i === ACTS.length - 1 ? 101 : act.anchorP;
-    if (clamped >= prevAnchor && clamped < nextAnchor) {
-      return act;
-    }
+    if (clamped >= prevAnchor && clamped < nextAnchor) return act;
   }
   return ACTS[ACTS.length - 1];
 }
@@ -225,63 +175,54 @@ export function getActCopyState(p) {
   for (let i = 0; i < ACTS.length; i++) {
     const act = ACTS[i];
     if (clamped >= act.dwellStart && clamped <= act.dwellEnd) {
-      return { act, opacity: 1, interactive: true, phase: 'dwell' };
+      return { act, opacity: 1, interactive: true };
     }
     if (i < ACTS.length - 1) {
       const next = ACTS[i + 1];
       if (clamped > act.dwellEnd && clamped < next.dwellStart) {
         const span = next.dwellStart - act.dwellEnd;
-        const localT = (clamped - act.dwellEnd) / span;
-        if (localT <= 0.18) {
-          const opacity = 1 - smoothstep(0, 0.18, localT);
-          return { act, opacity, interactive: opacity > 0.25, phase: 'fade-out' };
+        const t = (clamped - act.dwellEnd) / span;
+        if (t <= 0.22) {
+          const opacity = 1 - smoothstep(0, 0.22, t);
+          return { act, opacity, interactive: opacity > 0.35 };
         }
-        if (localT >= 0.82) {
-          const opacity = smoothstep(0.82, 1, localT);
-          return { act: next, opacity, interactive: opacity > 0.25, phase: 'fade-in' };
+        if (t >= 0.78) {
+          const opacity = smoothstep(0.78, 1, t);
+          return { act: next, opacity, interactive: opacity > 0.35 };
         }
-        const nearAct = localT < 0.5 ? act : next;
-        return { act: nearAct, opacity: 0, interactive: false, phase: 'transit' };
+        return { act: t < 0.5 ? act : next, opacity: 0, interactive: false };
       }
     }
   }
-  return { act: ACTS[ACTS.length - 1], opacity: 1, interactive: true, phase: 'dwell' };
+  return { act: ACTS[ACTS.length - 1], opacity: 1, interactive: true };
 }
 
-export function getTransitionDebugInfo(p) {
+export function getStageSampleParams(p) {
   const clamped = clamp(p, 0, 100);
   for (let i = 0; i < ACTS.length - 1; i++) {
-    const a = ACTS[i];
-    const b = ACTS[i + 1];
-    if (clamped >= a.dwellStart && clamped <= a.dwellEnd) {
-      return { actNum: a.num, actName: a.name, transitPct: 0, label: `${a.num} ${a.name} · 停留` };
+    const cur = ACTS[i];
+    const nxt = ACTS[i + 1];
+    if (clamped <= cur.dwellEnd) {
+      return { fromIdx: i, toIdx: i, mix: 0 };
     }
-    if (clamped > a.dwellEnd && clamped < b.dwellStart) {
-      const pct = Math.round(((clamped - a.dwellEnd) / (b.dwellStart - a.dwellEnd)) * 100);
-      return {
-        actNum: clamped < a.anchorP ? a.num : b.num,
-        actName: `${a.name}→${b.name}`,
-        transitPct: pct,
-        label: `${a.num}→${b.num} 转场 ${pct}%`,
-      };
+    if (clamped < nxt.dwellStart) {
+      const u = (clamped - cur.dwellEnd) / (nxt.dwellStart - cur.dwellEnd);
+      return { fromIdx: i, toIdx: i + 1, mix: smoothstep(0, 1, u) };
     }
   }
-  const last = ACTS[ACTS.length - 1];
-  return { actNum: last.num, actName: last.name, transitPct: 0, label: `${last.num} ${last.name} · 终点` };
+  return { fromIdx: ACTS.length - 1, toIdx: ACTS.length - 1, mix: 0 };
 }
 
 export function getMaxScrollDistance() {
   const track = document.getElementById('scroll-track');
-  if (!track) return Math.max(1, window.innerHeight * 8);
+  if (!track) return Math.max(1, window.innerHeight * 4);
   return Math.max(1, track.offsetHeight - window.innerHeight);
 }
 
 export function scrollYToP(y) {
-  const max = getMaxScrollDistance();
-  return clamp((y / max) * 100, 0, 100);
+  return clamp((y / getMaxScrollDistance()) * 100, 0, 100);
 }
 
 export function pToScrollY(p) {
-  const max = getMaxScrollDistance();
-  return (clamp(p, 0, 100) / 100) * max;
+  return (clamp(p, 0, 100) / 100) * getMaxScrollDistance();
 }

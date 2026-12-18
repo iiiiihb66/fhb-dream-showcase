@@ -1,17 +1,17 @@
-import './styles/zaowu.css';
+import './styles/cinema.css';
 import {
   ACTS,
-  ACT_3_PRESETS,
-  MAP_LAYERS,
+  PLATE_URLS,
+  SHAPE_WORKS,
+  MEMORY_HOTSPOTS,
   clamp,
   getActiveActByP,
   getActCopyState,
-  getTransitionDebugInfo,
   scrollYToP,
   pToScrollY,
 } from './timeline.js';
 import { CONTACT_DATA } from './data/catalog.js';
-import { createSceneController } from './webgl/sceneController.js';
+import { createCinemaStage } from './webgl/cinemaStage.js';
 import { createOverlayManager } from './ui/overlays.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -22,18 +22,21 @@ const initialPParam = params.has('p') ? clamp(parseFloat(params.get('p')) || 0, 
 const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 let reducedMotion = reducedMotionQuery.matches;
 
-const canvas = document.getElementById('zaowu-canvas');
-const fallbackEl = document.getElementById('webgl-fallback');
-const fallbackChaptersEl = document.getElementById('fallback-chapters');
+const canvas = document.getElementById('cinema-canvas');
+const fallbackStageEl = document.getElementById('fallback-stage');
+const fallbackImgEl = document.getElementById('fallback-plate-img');
 const railEl = document.getElementById('chapter-rail');
+const railNextBtn = document.getElementById('rail-next-btn');
 const mobileChapterBtn = document.getElementById('mobile-chapter-btn');
 const mobileChapterLabel = document.getElementById('mobile-chapter-label');
 const mobileChapterMenu = document.getElementById('mobile-chapter-menu');
+const memoryHotspotsEl = document.getElementById('memory-hotspots');
 
 const actCopyEl = document.getElementById('act-copy');
 const actLine1 = document.getElementById('act-line1');
 const actLine2 = document.getElementById('act-line2');
 const actNoteText = document.getElementById('act-note-text');
+const actDetailSummary = document.getElementById('act-detail-summary');
 const actPillBar = document.getElementById('act-pill-bar');
 const actPrimaryBtn = document.getElementById('act-primary-cta');
 const actSecondaryBtn = document.getElementById('act-secondary-cta');
@@ -41,22 +44,26 @@ const actTertiaryBtn = document.getElementById('act-tertiary-cta');
 const actHintEl = document.getElementById('act-hint');
 
 const debugHud = document.getElementById('debug-hud');
-const dbgActLabel = document.getElementById('dbg-act-label');
+const dbgModeTag = document.getElementById('dbg-mode-tag');
 const dbgP = document.getElementById('dbg-p');
-const dbgR = document.getElementById('dbg-r');
-const dbgFov = document.getElementById('dbg-fov');
-const dbgDot = document.getElementById('dbg-dot');
+const dbgAct = document.getElementById('dbg-act');
 const dbgScrubP = document.getElementById('dbg-scrub-p');
-const dbgScrubR = document.getElementById('dbg-scrub-r');
 
 let pTarget = 0;
 let pSmooth = 0;
 let frozen = false;
 let autoAnim = null;
-let replayAnim = null;
-let sceneCtrl = null;
+let cinemaStage = null;
 let currentActId = '';
-let lastRenderedActiveIdx = -1;
+let lastRailIdx = -1;
+let selectedShapeIdx = 0;
+
+function cancelAutoAnim() {
+  if (autoAnim) {
+    cancelAnimationFrame(autoAnim.rafId);
+    autoAnim = null;
+  }
+}
 
 function jumpToP(targetP, { smooth = false } = {}) {
   const clamped = clamp(targetP, 0, 100);
@@ -67,19 +74,12 @@ function jumpToP(targetP, { smooth = false } = {}) {
     top: pToScrollY(clamped),
     behavior: smooth && !reducedMotion ? 'smooth' : 'instant',
   });
-  sceneCtrl?.setState({ p: clamped, r: 0, replaying: false });
-  sceneCtrl?.renderOnce();
+  cinemaStage?.setState({ p: clamped });
+  cinemaStage?.renderOnce();
   syncUI(clamped);
 }
 
-function cancelAutoAnim() {
-  if (autoAnim) {
-    cancelAnimationFrame(autoAnim.rafId);
-    autoAnim = null;
-  }
-}
-
-function startAutoAdvance(toP, durationMs = 1350) {
+function startAutoAdvance(toP, durationMs = 1250) {
   cancelAutoAnim();
   if (reducedMotion) {
     jumpToP(toP);
@@ -103,79 +103,28 @@ function startAutoAdvance(toP, durationMs = 1350) {
   autoAnim = { rafId: requestAnimationFrame(step) };
 }
 
-function cancelReplay({ toEnd = true } = {}) {
-  if (!replayAnim) return;
-  cancelAnimationFrame(replayAnim.rafId);
-  replayAnim = null;
-  sceneCtrl?.setState({ replaying: false, r: 0 });
-  if (toEnd) {
-    pTarget = 100;
-    pSmooth = 100;
-    window.scrollTo(0, pToScrollY(100));
-    syncUI(100);
-  }
-}
-
-function startReplayLoop() {
-  cancelAutoAnim();
-  cancelReplay({ toEnd: false });
-  if (reducedMotion) {
-    jumpToP(0);
-    return;
-  }
-  actCopyEl.style.opacity = '0';
-  actCopyEl.dataset.interactive = 'false';
-
-  const startTime = performance.now();
-  const durationMs = 1200;
-  const step = (now) => {
-    if (!replayAnim) return;
-    const r = clamp((now - startTime) / durationMs, 0, 1);
-    sceneCtrl?.setState({ replaying: true, r });
-    if (debugMode) dbgR.textContent = r.toFixed(2);
-    if (r < 1) {
-      replayAnim.rafId = requestAnimationFrame(step);
-    } else {
-      replayAnim = null;
-      pTarget = 0;
-      pSmooth = 0;
-      window.scrollTo(0, 0);
-      sceneCtrl?.setState({ replaying: false, r: 0, p: 0 });
-      sceneCtrl?.renderOnce();
-      syncUI(0);
-    }
-  };
-  replayAnim = { rafId: requestAnimationFrame(step) };
-}
-
 const overlays = createOverlayManager({
   getCurrentP: () => pTarget,
   restoreP: (savedP) => {
     pTarget = savedP;
     pSmooth = savedP;
     window.scrollTo(0, pToScrollY(savedP));
-    sceneCtrl?.setState({ p: savedP });
-    sceneCtrl?.renderOnce();
+    cinemaStage?.setState({ p: savedP });
+    cinemaStage?.renderOnce();
     syncUI(savedP);
   },
-  getSceneSnapshot: () => {
-    const s = sceneCtrl?.getState();
-    return s
-      ? {
-          selectedMapLayer: s.selectedMapLayer,
-          presetIndex: s.presetIndex,
-          towerOrbitYaw: s.towerOrbitYaw,
-        }
-      : null;
-  },
+  getSceneSnapshot: () => ({ selectedShapeIdx }),
   restoreSceneSnapshot: (snap) => {
-    sceneCtrl?.setState(snap);
-    sceneCtrl?.renderOnce();
+    if (typeof snap?.selectedShapeIdx === 'number') {
+      selectedShapeIdx = snap.selectedShapeIdx;
+      renderActExtras(ACTS[1]);
+    }
   },
   onFreezeChange: (val) => {
     frozen = val;
-    sceneCtrl?.setState({ frozen: val });
+    cinemaStage?.setState({ frozen: val });
     actCopyEl.inert = val;
+    if (memoryHotspotsEl) memoryHotspotsEl.inert = val;
   },
   onJumpToAct: (pVal) => jumpToP(pVal),
 });
@@ -196,31 +145,29 @@ function buildChapterNavs() {
     </button>`
   ).join('');
 
-  fallbackChaptersEl.innerHTML = ACTS.map(
-    (act) => `
-    <button class="fallback-ch-btn" type="button" data-jump-p="${act.jumpP}">
-      ${act.num} ${act.name}
+  memoryHotspotsEl.innerHTML = MEMORY_HOTSPOTS.map(
+    (hs) => `
+    <button class="mem-hotspot-btn" type="button" data-hotspot-tab="${hs.tab}" style="left:${hs.desktopPos.left};top:${hs.desktopPos.top};">
+      <span class="mem-hs-kicker">${hs.kicker}</span>
+      <span class="mem-hs-title">${hs.title} ↗</span>
     </button>`
   ).join('');
 }
 buildChapterNavs();
 
-function renderActLocalPills(act) {
-  const st = sceneCtrl?.getState();
+function renderActExtras(act) {
   if (act.id === 'shape') {
+    const sw = SHAPE_WORKS[selectedShapeIdx] || SHAPE_WORKS[0];
+    actDetailSummary.hidden = false;
+    actDetailSummary.textContent = sw.summary;
     actPillBar.hidden = false;
-    actPillBar.innerHTML = MAP_LAYERS.map((layer) => {
-      const active = st?.selectedMapLayer === layer.id || st?.hoveredMapLayer === layer.id;
-      return `<button class="pill-option${active ? ' is-active' : ''}" type="button" data-map-pill="${layer.id}">${layer.name}</button>`;
-    }).join('');
-  } else if (act.id === 'empower') {
-    actPillBar.hidden = false;
-    const presetIdx = st?.presetIndex ?? 0;
-    actPillBar.innerHTML = `<span style="font-size:12px;color:var(--dim);align-self:center;">场景示意：</span>${ACT_3_PRESETS.map(
-      (pr, i) =>
-        `<button class="pill-option${presetIdx === i ? ' is-active' : ''}" type="button" data-preset-pill="${i}">${pr.name}</button>`
-    ).join('')}`;
+    actPillBar.innerHTML = SHAPE_WORKS.map(
+      (item, idx) =>
+        `<button class="pill-option${idx === selectedShapeIdx ? ' is-active' : ''}" type="button" data-shape-idx="${idx}">${item.label}</button>`
+    ).join('');
   } else {
+    actDetailSummary.hidden = true;
+    actDetailSummary.textContent = '';
     actPillBar.hidden = true;
     actPillBar.innerHTML = '';
   }
@@ -228,21 +175,24 @@ function renderActLocalPills(act) {
 
 function syncUI(pVal) {
   const activeAct = getActiveActByP(pVal);
-  if (activeAct.index !== lastRenderedActiveIdx) {
-    lastRenderedActiveIdx = activeAct.index;
+  if (activeAct.index !== lastRailIdx) {
+    lastRailIdx = activeAct.index;
     railEl.querySelectorAll('.rail-dot').forEach((btn, i) => {
       btn.classList.toggle('is-active', i === activeAct.index);
     });
     mobileChapterMenu.querySelectorAll('.mobile-ch-item').forEach((btn, i) => {
       btn.classList.toggle('is-active', i === activeAct.index);
     });
-    fallbackChaptersEl.querySelectorAll('.fallback-ch-btn').forEach((btn, i) => {
-      btn.classList.toggle('is-active', i === activeAct.index);
-    });
-    mobileChapterLabel.textContent = `${activeAct.num} / 08 · ${activeAct.name}`;
+    mobileChapterLabel.textContent = `${activeAct.num} / 05`;
+    if (railNextBtn) {
+      railNextBtn.textContent = activeAct.index < ACTS.length - 1 ? 'NEXT' : 'END';
+      railNextBtn.disabled = activeAct.index >= ACTS.length - 1;
+      railNextBtn.style.opacity = activeAct.index < ACTS.length - 1 ? '0.82' : '0.36';
+    }
+    if (!cinemaStage && fallbackImgEl) {
+      fallbackImgEl.src = PLATE_URLS[activeAct.index] || PLATE_URLS[0];
+    }
   }
-
-  if (replayAnim) return;
 
   const copyState = getActCopyState(pVal);
   const { act, opacity, interactive } = copyState;
@@ -271,7 +221,7 @@ function syncUI(pVal) {
       actTertiaryBtn.hidden = true;
     }
     actHintEl.textContent = act.hint;
-    renderActLocalPills(act);
+    renderActExtras(act);
   }
 
   actCopyEl.style.opacity = String(opacity);
@@ -280,14 +230,14 @@ function syncUI(pVal) {
   actSecondaryBtn.tabIndex = interactive && !actSecondaryBtn.hidden ? 0 : -1;
   actTertiaryBtn.tabIndex = interactive && !actTertiaryBtn.hidden ? 0 : -1;
 
-  if (debugMode && sceneCtrl) {
-    const tel = sceneCtrl.getTelemetry();
-    const info = getTransitionDebugInfo(pVal);
-    dbgActLabel.textContent = info.label;
+  const showHotspots = act.id === 'memory' && opacity > 0.65 && !frozen;
+  memoryHotspotsEl.hidden = !showHotspots;
+  memoryHotspotsEl.style.opacity = showHotspots ? String(opacity) : '0';
+
+  if (debugMode) {
+    dbgModeTag.textContent = cinemaStage ? cinemaStage.getMode() : 'fallback';
     dbgP.textContent = pVal.toFixed(1);
-    dbgR.textContent = tel.r.toFixed(2);
-    dbgFov.textContent = tel.fov.toFixed(1);
-    dbgDot.textContent = `(${tel.dotScreenX}, ${tel.dotScreenY})`;
+    dbgAct.textContent = `${activeAct.num} ${activeAct.name}`;
     dbgScrubP.value = String(pVal);
   }
 }
@@ -295,39 +245,21 @@ function syncUI(pVal) {
 function runAction(action, triggerEl) {
   switch (action) {
     case 'start-explore':
-      startAutoAdvance(14, 1400);
+      startAutoAdvance(25, 1300);
       break;
-    case 'open-satellite':
-      overlays.openDetail('satellite-gis', triggerEl);
-      break;
-    case 'cycle-preset': {
-      const next = ((sceneCtrl?.getState().presetIndex ?? 0) + 1) % 3;
-      sceneCtrl?.setState({ presetIndex: next });
-      sceneCtrl?.renderOnce();
-      renderActLocalPills(ACTS[2]);
+    case 'open-selected-shape': {
+      const targetWork = SHAPE_WORKS[selectedShapeIdx] || SHAPE_WORKS[0];
+      overlays.openDetail(targetWork.id, triggerEl);
       break;
     }
-    case 'open-huanhui':
-      overlays.openDetail('huanhui-ai', triggerEl);
-      break;
-    case 'enter-tower':
-      startAutoAdvance(56, 2100);
-      break;
     case 'open-tower':
       overlays.openDetail('celadon-cloud-tower', triggerEl);
       break;
-    case 'watch-slowmo':
-      jumpToP(56);
-      startAutoAdvance(70, 2400);
-      break;
-    case 'open-index-games':
-      overlays.openIndex('games', 'game-arcade', triggerEl);
+    case 'play-tower':
+      window.open('https://celadon-cloud-tower.pages.dev/', '_blank', 'noopener');
       break;
     case 'open-memory-menu':
       overlays.openMemory('films', triggerEl);
-      break;
-    case 'open-about':
-      overlays.openAbout(triggerEl);
       break;
     case 'send-email':
       window.location.href = CONTACT_DATA.mailto;
@@ -343,15 +275,14 @@ function runAction(action, triggerEl) {
       }
       break;
     case 'replay-loop':
-      startReplayLoop();
+      startAutoAdvance(0, 1400);
       break;
   }
 }
 
-// ==================== INITIALIZE THREE.JS OR FALLBACK ====================
 function activateFallbackMode() {
   canvas.hidden = true;
-  fallbackEl.hidden = false;
+  fallbackStageEl.hidden = false;
   syncUI(pTarget);
 }
 
@@ -359,41 +290,38 @@ if (forceNoWebGL) {
   activateFallbackMode();
 } else {
   try {
-    sceneCtrl = createSceneController(canvas, {
-      onTouchDroplet: () => startAutoAdvance(14, 1400),
-      onMapLayerHover: () => renderActLocalPills(ACTS[1]),
-      onMapLayerSelect: () => renderActLocalPills(ACTS[1]),
-      onPresetChange: () => renderActLocalPills(ACTS[2]),
-      onOpenMemory: (key) => overlays.openMemory(key, actPrimaryBtn),
-    });
-
+    cinemaStage = createCinemaStage(canvas);
     canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
+      cinemaStage = null;
       activateFallbackMode();
     });
-
-    sceneCtrl.setState({ reducedMotion });
-    sceneCtrl.startLoop(() => {
-      if (replayAnim) return;
+    cinemaStage.setState({ reducedMotion });
+    cinemaStage.startLoop(() => {
       if (reducedMotion) {
         pSmooth = pTarget;
       } else {
         const diff = pTarget - pSmooth;
-        pSmooth = Math.abs(diff) < 0.02 ? pTarget : pSmooth + diff * 0.22;
+        pSmooth = Math.abs(diff) < 0.02 ? pTarget : pSmooth + diff * 0.18;
       }
-      sceneCtrl.setState({ p: pSmooth });
+      cinemaStage.setState({ p: pSmooth });
       syncUI(pSmooth);
     });
   } catch (err) {
-    console.warn('[zaowu] WebGL init fallback:', err);
+    console.warn('[zaowu-cinema] WebGL fallback active:', err);
     activateFallbackMode();
   }
 }
 
-// ==================== EVENT WIRING ====================
+// ==================== EVENTS ====================
 document.getElementById('brand-home-btn')?.addEventListener('click', () => {
   mobileChapterMenu.hidden = true;
   jumpToP(0);
+});
+
+document.getElementById('top-about-btn')?.addEventListener('click', (e) => {
+  mobileChapterMenu.hidden = true;
+  overlays.openAbout(e.currentTarget);
 });
 
 document.getElementById('open-index-btn')?.addEventListener('click', (e) => {
@@ -407,31 +335,32 @@ mobileChapterBtn?.addEventListener('click', () => {
   mobileChapterBtn.setAttribute('aria-expanded', String(!open));
 });
 
+railNextBtn?.addEventListener('click', () => {
+  const cur = getActiveActByP(pTarget);
+  if (cur.index < ACTS.length - 1) {
+    startAutoAdvance(ACTS[cur.index + 1].jumpP, 1100);
+  }
+});
+
 document.addEventListener('click', (e) => {
   const jumpBtn = e.target.closest('[data-jump-p]');
   if (jumpBtn) {
     mobileChapterMenu.hidden = true;
-    mobileChapterBtn.setAttribute('aria-expanded', 'false');
-    jumpToP(parseFloat(jumpBtn.dataset.jumpP) || 0);
+    mobileChapterBtn?.setAttribute('aria-expanded', 'false');
+    jumpToP(parseFloat(jumpBtn.dataset.jumpP) || 0, { smooth: true });
     return;
   }
 
-  const mapPill = e.target.closest('[data-map-pill]');
-  if (mapPill && sceneCtrl) {
-    const id = parseInt(mapPill.dataset.mapPill, 10);
-    const cur = sceneCtrl.getState().selectedMapLayer;
-    sceneCtrl.setState({ selectedMapLayer: cur === id ? -1 : id });
-    sceneCtrl.renderOnce();
-    renderActLocalPills(ACTS[1]);
+  const shapeBtn = e.target.closest('[data-shape-idx]');
+  if (shapeBtn) {
+    selectedShapeIdx = parseInt(shapeBtn.dataset.shapeIdx, 10) || 0;
+    renderActExtras(ACTS[1]);
     return;
   }
 
-  const presetPill = e.target.closest('[data-preset-pill]');
-  if (presetPill && sceneCtrl) {
-    const id = parseInt(presetPill.dataset.presetPill, 10);
-    sceneCtrl.setState({ presetIndex: id });
-    sceneCtrl.renderOnce();
-    renderActLocalPills(ACTS[2]);
+  const hsBtn = e.target.closest('[data-hotspot-tab]');
+  if (hsBtn) {
+    overlays.openMemory(hsBtn.dataset.hotspotTab, hsBtn);
   }
 });
 
@@ -442,97 +371,41 @@ document.addEventListener('click', (e) => {
   });
 });
 
-// Native scroll drives pTarget cleanly
 window.addEventListener(
   'scroll',
   () => {
-    if (frozen || replayAnim) return;
+    if (frozen) return;
     pTarget = scrollYToP(window.scrollY);
-    if (!sceneCtrl) syncUI(pTarget);
+    if (!cinemaStage) {
+      pSmooth = pTarget;
+      syncUI(pTarget);
+    }
   },
   { passive: true }
 );
 
-// Cancel auto-advance on real user gesture
 ['wheel', 'touchstart'].forEach((ev) => {
   window.addEventListener(ev, () => cancelAutoAnim(), { passive: true });
 });
 
-// Pointer drag on canvas (Act 03 preset drag & Act 04 ±30° tower orbit, >8px horizontal threshold)
-let dragStart = null;
-let dragged = false;
-
-canvas?.addEventListener('pointerdown', (e) => {
-  if (frozen || replayAnim) return;
-  dragStart = {
-    x: e.clientX,
-    y: e.clientY,
-    yaw: sceneCtrl?.getState().towerOrbitYaw || 0,
-  };
-  dragged = false;
-});
-
 window.addEventListener('pointermove', (e) => {
-  if (!sceneCtrl) return;
-  sceneCtrl.handlePointerMove(e.clientX, e.clientY);
-
-  if (!dragStart || frozen || replayAnim) return;
-  const dx = e.clientX - dragStart.x;
-  const dy = e.clientY - dragStart.y;
-  if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.35) {
-    dragged = true;
-    const curP = sceneCtrl.getState().p;
-    if (curP >= 40 && curP <= 45) {
-      const nextYaw = clamp(dragStart.yaw + (dx / 180) * 0.52, -0.52, 0.52);
-      sceneCtrl.setState({ towerOrbitYaw: nextYaw });
-    }
+  if (!frozen && cinemaStage) {
+    cinemaStage.handlePointerMove(e.clientX, e.clientY);
   }
 });
 
-window.addEventListener('pointerup', (e) => {
-  if (dragStart && dragged && sceneCtrl) {
-    const curP = sceneCtrl.getState().p;
-    if (curP >= 26 && curP <= 31) {
-      const dx = e.clientX - dragStart.x;
-      if (Math.abs(dx) > 28) {
-        const cur = sceneCtrl.getState().presetIndex;
-        const next = (cur + (dx > 0 ? 1 : 2)) % 3;
-        sceneCtrl.setState({ presetIndex: next });
-        renderActLocalPills(ACTS[2]);
-      }
-    }
-  }
-  dragStart = null;
-});
-
-canvas?.addEventListener('click', (e) => {
-  if (dragged) {
-    dragged = false;
-    return;
-  }
-  sceneCtrl?.handleClick(e.clientX, e.clientY);
-});
-
-// Keyboard shortcuts when no overlay is open
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && replayAnim) {
-    e.preventDefault();
-    cancelReplay({ toEnd: true });
-    return;
-  }
   if (overlays.isOpen() || frozen) return;
   const tag = e.target?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
-  const curAct = getActiveActByP(pTarget);
+  const cur = getActiveActByP(pTarget);
   if (e.key === 'PageDown') {
     e.preventDefault();
-    const next = ACTS[Math.min(ACTS.length - 1, curAct.index + 1)];
-    jumpToP(next.jumpP, { smooth: true });
+    jumpToP(ACTS[Math.min(ACTS.length - 1, cur.index + 1)].jumpP, { smooth: true });
   } else if (e.key === 'PageUp') {
     e.preventDefault();
-    const prev = ACTS[Math.max(0, curAct.index - 1)];
-    jumpToP(prev.jumpP, { smooth: true });
+    jumpToP(ACTS[Math.max(0, cur.index - 1)].jumpP, { smooth: true });
   } else if (e.key === 'Home') {
     e.preventDefault();
     jumpToP(0);
@@ -542,30 +415,28 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-// Preserve exact p on viewport resize / mobile orientation change
 window.addEventListener('resize', () => {
   const savedP = pTarget;
-  sceneCtrl?.resize();
+  cinemaStage?.resize();
   if (!frozen) {
     window.scrollTo(0, pToScrollY(savedP));
     pTarget = savedP;
     pSmooth = savedP;
-    sceneCtrl?.setState({ p: savedP });
-    sceneCtrl?.renderOnce();
+    cinemaStage?.setState({ p: savedP });
+    cinemaStage?.renderOnce();
     syncUI(savedP);
   }
 });
 
 document.addEventListener('visibilitychange', () => {
-  sceneCtrl?.setState({ hidden: document.hidden });
+  cinemaStage?.setState({ hidden: document.hidden });
 });
 
 reducedMotionQuery.addEventListener('change', (e) => {
   reducedMotion = e.matches;
-  sceneCtrl?.setState({ reducedMotion });
+  cinemaStage?.setState({ reducedMotion });
 });
 
-// Deep-link hash routing (#work, #work-ui, #cold-chain, #contact, #about, etc.)
 function handleInitialRoute() {
   if (initialPParam !== null) {
     jumpToP(initialPParam);
@@ -578,75 +449,35 @@ function handleInitialRoute() {
     else if (hash === '#work-films' || hash === '#ai-films') overlays.openIndex('films', 'tomorrow-children');
     else if (hash === '#cold-chain') overlays.openDetail('cold-chain');
     else if (hash === '#contact') jumpToP(100);
-    else if (hash === '#about') jumpToP(84);
+    else if (hash === '#about') overlays.openAbout();
     else syncUI(0);
   }
 }
 handleInitialRoute();
 
-// Debug HUD (?debug=1)
 if (debugMode) {
   debugHud.hidden = false;
   dbgScrubP.addEventListener('input', (e) => {
-    cancelReplay({ toEnd: false });
     jumpToP(parseFloat(e.target.value));
-  });
-  dbgScrubR.addEventListener('input', (e) => {
-    cancelAutoAnim();
-    const r = parseFloat(e.target.value);
-    sceneCtrl?.setState({ replaying: true, r });
-    sceneCtrl?.renderOnce();
-    dbgR.textContent = r.toFixed(2);
-    const tel = sceneCtrl?.getTelemetry();
-    if (tel) {
-      dbgFov.textContent = tel.fov.toFixed(1);
-      dbgDot.textContent = `(${tel.dotScreenX}, ${tel.dotScreenY})`;
-    }
-  });
-  document.getElementById('dbg-replay-btn')?.addEventListener('click', () => {
-    cancelAutoAnim();
-    sceneCtrl?.setState({ replaying: true, r: 0.7 });
-    sceneCtrl?.renderOnce();
-    dbgScrubR.value = '0.7';
-    dbgR.textContent = '0.70';
-    const tel = sceneCtrl?.getTelemetry();
-    if (tel) {
-      dbgFov.textContent = tel.fov.toFixed(1);
-      dbgDot.textContent = `(${tel.dotScreenX}, ${tel.dotScreenY})`;
-    }
-  });
-  document.getElementById('dbg-close-btn')?.addEventListener('click', () => {
-    debugHud.hidden = true;
   });
 }
 
-// Deterministic verification handle
 window.__ZAOWU_DEBUG__ = {
   setP(p) {
-    cancelReplay({ toEnd: false });
     jumpToP(p);
-  },
-  setR(r) {
-    cancelAutoAnim();
-    sceneCtrl?.setState({ replaying: true, r });
-    sceneCtrl?.renderOnce();
-  },
-  exitReplay() {
-    sceneCtrl?.setState({ replaying: false, r: 0 });
-    sceneCtrl?.renderOnce();
   },
   getState: () => ({
     pTarget,
     pSmooth,
     frozen,
-    replaying: Boolean(replayAnim || sceneCtrl?.getState().replaying),
     currentActId,
     overlayDepth: overlays.getStackDepth(),
     overlayTop: overlays.getTopName(),
     reducedMotion,
-    webglActive: Boolean(sceneCtrl),
+    webglActive: Boolean(cinemaStage),
+    mode: cinemaStage ? cinemaStage.getMode() : 'fallback',
+    selectedShapeId: SHAPE_WORKS[selectedShapeIdx]?.id,
   }),
-  getTelemetry: () => sceneCtrl?.getTelemetry() || null,
   openIndex: (cat, id) => overlays.openIndex(cat, id),
   openMemory: (tab) => overlays.openMemory(tab),
   openDetail: (id) => overlays.openDetail(id),
