@@ -10,6 +10,7 @@ This document carries the portfolio decisions and current release state between 
 
 - Local 《造物》V2 greybox prototype, 2026-12-18. [Opening](http://127.0.0.1:4404/) · [Debug HUD](http://127.0.0.1:4404/?debug=1). Branch `codex/zaowu` in `/Users/fuhongbo/.codex/worktrees/zaowu/dream-showcase`, local tag `preview-zaowu-v2-whitebox-2026-12-18`, backup tag `preview-before-zaowu-2026-12-18` (pointing to `b9b53ae`). Local preview only; no push or deployment.
 - 《造物》V2 whitebox round 2, 2026-12-19. Branch `codex/zaowu-whitebox-round2` in `/Users/fuhongbo/.codex/worktrees/zaowu-round2/dream-showcase`, based on `main` (`66c5535`) with existing implementation `4ef9e5c` carried forward as `7f454d1`. Local preview `http://127.0.0.1:4412/`; port 4404 was occupied. Rebuild passed; browser access was declined by the local-origin approval gate, so no fresh screenshots or recording were captured. Existing keyframes, mobile simulations, demo video and acceptance report remain in the 2026-12-18 handoff directory and record that they came from simulated/headless Chromium. No push, merge or deployment.
+- 《造物》V2 visual polish, 2026-12-19. Branch `codex/zaowu-polish` in `/Users/fuhongbo/.codex/worktrees/zaowu-polish/dream-showcase`, based on the accepted whitebox checkpoint `e61772c`; backup tag `preview-before-zaowu-polish-2026-12-19`. Local preview `http://127.0.0.1:4413/`. First polish pass adds a limited transmission/iridescence material to the blue-dot shell, main droplet and crystal orb, with lower transmission buffer resolution on compact screens. Build passed. Fresh browser visuals and mobile behavior remain unverified because the local-origin approval gate previously declined access. Local only; no push, merge or deployment.
 - Local 《浮冰》 study, 2026-12-16. [Home](http://127.0.0.1:4402/) · [Practice](http://127.0.0.1:4402/#skills) · [Projects](http://127.0.0.1:4402/#work). Branch `codex/floe`, commit tagged `preview-floe-2026-12-16`. Public sites remain unchanged.
 
 - Local Prism study, 2026-12-16. [Home](http://127.0.0.1:4400/) · [Skills](http://127.0.0.1:4400/#skills) · [Projects](http://127.0.0.1:4400/#work). Public sites remain unchanged.
@@ -204,6 +205,14 @@ The user asked to assign a new independent address to the Codex-built 《鲲游�
 **Current run** — `npm ci`, `npm run build`, static checks of 8 acts / 16 checkpoints / 19 unique works (6/3/2/8) / local cover assets, and `git diff --check` passed. Vite started locally on port 4412 because 4404 was occupied. The browser origin approval gate declined access to `http://127.0.0.1:4412/` and instructed not to use another browser or indirect route; thus no new interaction, screenshot, recording or mobile viewport verification was performed in this round. Existing screenshots and video are inherited evidence from the identical commit, not new captures.
 
 **Version and status** — Backup tag `preview-before-zaowu-whitebox-round2-2026-12-19` points to `main`. This is a local-only record; not pushed, merged or deployed. Fresh browser evidence is blocked pending user resolution of local-origin authorization.
+
+### 2026-12-19 · 《造物》V2 第一阶段材质精修
+
+**User direction** — The user said the whitebox looked good and asked to continue beyond it. The earlier sequence was glass/liquid first, hand/contact second, pagoda/map details third, while preserving the eight-act camera path.
+
+**Implementation** — Opened a separate branch from the accepted whitebox checkpoint so it remains recoverable. Added `heroGlass`, a Three.js `MeshPhysicalMaterial` using transmission, IOR, thickness, clearcoat and restrained iridescence. Applied it only to the shared blue-dot shell, droplet and tower orb; the hand, map plates and memory shards retain the cheaper whitebox materials. Set the renderer transmission buffer scale to 0.66 on desktop and 0.42 below 768 px.
+
+**Verification and limits** — `npm ci`, `npm run build` and `git diff --check` passed. The module-level material field check confirmed Three.js accepts the configured `transmission`, `thickness` and `ior` values, with three hero applications. Vite serves the preview at `http://127.0.0.1:4413/`. A browser visual pass and mobile GPU/performance check are still pending because the local-origin gate previously declined browser access; the new material is not yet visually signed off. Keep this branch and the whitebox branch local; no push or deployment.
 
 ## Project map for the next AI
 

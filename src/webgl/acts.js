@@ -253,12 +253,12 @@ export function buildAllActs(mats) {
   // ==================== SHARED HERO: BLUE DOT + LIQUID NECK ====================
   const blueDot = new THREE.Group();
   const dotCore = new THREE.Mesh(new THREE.SphereGeometry(0.068, 22, 18), mats.blueInk);
-  const dotShell = new THREE.Mesh(new THREE.SphereGeometry(0.115, 22, 18), mats.glass);
+  const dotShell = new THREE.Mesh(new THREE.SphereGeometry(0.115, 22, 18), mats.heroGlass);
   blueDot.add(dotCore, dotShell);
 
   // Morphing liquid droplet / lens orb used in Act 01, Act 02 neck, Act 03 orb, Act 05 split, Replay
   const dropletGroup = new THREE.Group();
-  const dropletMesh = new THREE.Mesh(new THREE.SphereGeometry(0.28, 28, 24), mats.glass);
+  const dropletMesh = new THREE.Mesh(new THREE.SphereGeometry(0.28, 40, 32), mats.heroGlass);
   dropletGroup.add(dropletMesh);
 
   // ==================== HERO HANDS ====================
@@ -386,7 +386,7 @@ export function buildAllActs(mats) {
   act03.add(filterDiscB);
 
   // Spherical crystal orb (p=36) enclosing miniature pagoda
-  const crystalOrb = new THREE.Mesh(new THREE.SphereGeometry(0.95, 36, 28), mats.glass);
+  const crystalOrb = new THREE.Mesh(new THREE.SphereGeometry(0.95, 48, 40), mats.heroGlass);
   act03.add(crystalOrb);
 
   // ==================== ACT 04: MINI PAGODA + INTERIOR SHAFT ====================

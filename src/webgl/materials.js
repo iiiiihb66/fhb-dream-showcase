@@ -69,6 +69,25 @@ export function createMaterials() {
     side: THREE.DoubleSide,
   });
 
+  // Higher-quality optical material for the three hero volumes only. Keep the
+  // articulated hand and thin plates on the cheaper single-pass materials.
+  const heroGlass = new THREE.MeshPhysicalMaterial({
+    color: 0xe8f0ff,
+    roughness: 0.075,
+    metalness: 0,
+    transmission: 0.86,
+    thickness: 0.72,
+    ior: 1.38,
+    clearcoat: 1,
+    clearcoatRoughness: 0.035,
+    iridescence: 0.22,
+    iridescenceIOR: 1.28,
+    iridescenceThicknessRange: [120, 360],
+    attenuationColor: 0xc9d9ff,
+    attenuationDistance: 2.4,
+    envMapIntensity: 1.65,
+  });
+
   const frostedGlass = new THREE.MeshPhysicalMaterial({
     color: 0xc2ccd8,
     roughness: 0.42,
@@ -137,6 +156,7 @@ export function createMaterials() {
   return {
     glass,
     glassEdge,
+    heroGlass,
     frostedGlass,
     matteGrey,
     darkSlate,

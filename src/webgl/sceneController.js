@@ -42,6 +42,7 @@ export function createSceneController(canvas, callbacks = {}) {
     alpha: false,
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.transmissionResolutionScale = window.innerWidth < 768 ? 0.42 : 0.66;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -128,6 +129,7 @@ export function createSceneController(canvas, callbacks = {}) {
     const w = Math.max(300, window.innerWidth);
     const h = Math.max(300, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 768 ? 1.75 : 2));
+    renderer.transmissionResolutionScale = w < 768 ? 0.42 : 0.66;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
