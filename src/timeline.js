@@ -1,12 +1,24 @@
-export const PLATE_URLS = [
-  './assets/cinema/plates/01-touch.webp',
-  './assets/cinema/plates/02-shape.webp',
-  './assets/cinema/plates/03-tower.webp',
-  './assets/cinema/plates/04-memory.webp',
-  './assets/cinema/plates/05-create.webp',
+const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
+export const ACTIVE_SET = params.get('set') === 'plan3' ? 'plan3' : 'plan1';
+
+export const PLAN1_PLATE_URLS = [
+  './assets/cinema/plan1/01-touch.webp',
+  './assets/cinema/plan1/02-shape.webp',
+  './assets/cinema/plan1/03-tower.webp',
+  './assets/cinema/plan1/04-memory.webp',
+  './assets/cinema/plan1/05-create.webp',
 ];
 
-export const ACTS = [
+export const PLAN3_PLATE_URLS = [
+  './assets/cinema/plan3/d1-creator.webp',
+  './assets/cinema/plan3/d2-meet.webp',
+  './assets/cinema/plan3/d3-palm.webp',
+  './assets/cinema/plan3/d4-thread.webp',
+];
+
+export const PLATE_URLS = ACTIVE_SET === 'plan3' ? PLAN3_PLATE_URLS : PLAN1_PLATE_URLS;
+
+const ACTS_PLAN1 = [
   {
     id: 'touch',
     index: 0,
@@ -25,7 +37,7 @@ export const ACTS = [
     ctaAction: 'start-explore',
     secondaryLabel: '',
     secondaryAction: '',
-    hint: '向下滚动进入光学世界，右上「作品索引 ↗」随时浏览全部 19 件作品',
+    hint: '向下滚动进入电影胶片光学世界 · 顶部可随时切换「方案 1 / 方案 3」',
   },
   {
     id: 'shape',
@@ -107,9 +119,94 @@ export const ACTS = [
     secondaryAction: 'copy-email',
     tertiaryLabel: '重新体验',
     tertiaryAction: 'replay-loop',
-    hint: '主线已至终点 · 也可通过「关于」或「作品索引 ↗」深入查看全部作品',
+    hint: '主线已至终点 · 也可通过「关于」或「作品索引 ↗」深入查看全部 19 件作品',
   },
 ];
+
+const ACTS_PLAN3 = [
+  {
+    id: 'creator',
+    index: 0,
+    num: '01',
+    name: '造物者',
+    dwellStart: 0,
+    dwellEnd: 14,
+    jumpP: 0,
+    exitStart: 14,
+    exitEnd: 27,
+    anchorP: 21,
+    line1: '你好，',
+    line2: '我是傅鸿博。',
+    note: '产品与交互设计师 · 分镜 D 原构图 1080p 去字恢复',
+    ctaLabel: '关于我 ↗',
+    ctaAction: 'open-about',
+    secondaryLabel: '作品索引 ↗',
+    secondaryAction: 'open-index',
+    hint: '方案 3：100% 保留 Codex 分镜板 D 原四格构图，抹除烤字与按钮并重绘至 1920×1080',
+  },
+  {
+    id: 'meet',
+    index: 1,
+    num: '02',
+    name: '相遇',
+    dwellStart: 27,
+    dwellEnd: 41,
+    jumpP: 33,
+    exitStart: 41,
+    exitEnd: 59,
+    anchorP: 50,
+    line1: '真实与想象，',
+    line2: '在此刻轻触。',
+    note: 'AI 产品 · 交互工程 · 青瓷云塔 · 19 件作品',
+    ctaLabel: '浏览全部作品 ↗',
+    ctaAction: 'open-index',
+    secondaryLabel: '',
+    secondaryAction: '',
+    hint: '真人指尖与透明玻璃指尖隔着柔光轻触 · 点击可随时打开完整作品索引',
+  },
+  {
+    id: 'palm',
+    index: 2,
+    num: '03',
+    name: '掌心',
+    dwellStart: 59,
+    dwellEnd: 73,
+    jumpP: 66,
+    exitStart: 73,
+    exitEnd: 87,
+    anchorP: 80,
+    line1: '下一个世界，',
+    line2: '我们一起创造。',
+    note: '开放合作、产品设计与创意工程交流',
+    ctaLabel: '发邮件 ↗',
+    ctaAction: 'send-email',
+    secondaryLabel: '复制邮箱',
+    secondaryAction: 'copy-email',
+    hint: '点击即可联系交流，顶部随时切换回「方案 1 · 五幕重绘」横向对比',
+  },
+  {
+    id: 'thread',
+    index: 3,
+    num: '04',
+    name: '再生',
+    dwellStart: 87,
+    dwellEnd: 100,
+    jumpP: 100,
+    exitStart: 100,
+    exitEnd: 100,
+    anchorP: 100,
+    line1: '每一次结束，',
+    line2: '都是新的开始。',
+    note: 'AI 影像 · 荣誉证书 · WaytoAGI 分享',
+    ctaLabel: '探索记忆',
+    ctaAction: 'open-memory-menu',
+    secondaryLabel: '重新体验',
+    secondaryAction: 'replay-loop',
+    hint: '分镜板 D 四格恢复演示已至终点 · 点击「重新体验」回到开场',
+  },
+];
+
+export const ACTS = ACTIVE_SET === 'plan3' ? ACTS_PLAN3 : ACTS_PLAN1;
 
 export const SHAPE_WORKS = [
   {
@@ -134,19 +231,19 @@ export const MEMORY_HOTSPOTS = [
     tab: 'films',
     kicker: 'AI 影像',
     title: '《明天的孩子》等 8 部作品',
-    desktopPos: { left: '55%', top: '32%' },
+    desktopPos: { left: '55%', top: '34%' },
   },
   {
     tab: 'awards',
     kicker: '荣誉实证',
     title: '瓦卡奖 · 百大艺术家 · 靳埭强',
-    desktopPos: { left: '80%', top: '35%' },
+    desktopPos: { left: '80%', top: '38%' },
   },
   {
     tab: 'talks',
     kicker: '现场分享',
     title: 'WaytoAGI 幻绘 AI 演讲',
-    desktopPos: { left: '69%', top: '76%' },
+    desktopPos: { left: '63%', top: '76%' },
   },
 ];
 

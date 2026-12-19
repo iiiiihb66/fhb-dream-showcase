@@ -8,6 +8,7 @@ This document carries the portfolio decisions and current release state between 
 
 ## Current release state
 
+- Local 《造物》V2 · 分镜 D 胶片风版（方案 1 五幕重绘 / 方案 3 原图去字一键切换）, 2026-12-19. [Plan 1](http://127.0.0.1:4408/?set=plan1) · [Plan 3](http://127.0.0.1:4408/?set=plan3). Branch `codex/zaowu-filmic` in `/Users/fuhongbo/.codex/worktrees/zaowu-filmic/dream-showcase`, local tag `preview-zaowu-v2-filmic-2026-12-19`. Preserves `:4404` and `:4406` untouched. Local preview only; no push or deployment.
 - Local 《造物》V2 Cinema optical study (方案一), 2026-12-19. [Opening](http://127.0.0.1:4404/) · [Debug HUD](http://127.0.0.1:4404/?debug=1). Branch `codex/zaowu-cinema` in `/Users/fuhongbo/.codex/worktrees/zaowu/dream-showcase`, local tag `preview-zaowu-v2-cinema-2026-12-19`. Prior greybox prototype preserved on branch `codex/zaowu` / tag `preview-zaowu-v2-whitebox-2026-12-18`. Local preview only; no push or deployment.
 - Local 《造物》V2 greybox prototype, 2026-12-18. Branch `codex/zaowu`, local tag `preview-zaowu-v2-whitebox-2026-12-18`, backup tag `preview-before-zaowu-2026-12-18` (pointing to `b9b53ae`). Local preview only; no push or deployment.
 - Local 《浮冰》 study, 2026-12-16. [Home](http://127.0.0.1:4402/) · [Practice](http://127.0.0.1:4402/#skills) · [Projects](http://127.0.0.1:4402/#work). Branch `codex/floe`, commit tagged `preview-floe-2026-12-16`. Public sites remain unchanged.
@@ -247,3 +248,15 @@ The user felt the old crystal was far from the reference and wanted a fresh stud
 - Saved full-res PNG master plates, real-Chrome captures, and 4 Seedance 2.0 / 即梦 first-to-last-frame prompts in `ui web/交付物/造物_V2_电影级母片与视频提示词/`.
 
 **Checks & version** — Built `dist/index.html` (526.9 KB) via `npm run build` and verified `http://127.0.0.1:4404/` in headless Chrome: `webgl_active: true`, zero console/page/HTTP 404 errors, `19` works, all 4 `cold-chain` links, `p=38` overlay recovery (`p=38`), Act 04 hotspot -> certificate lightbox close, Act 05 end-stop + replay to `p=0`, `320×640` no horizontal overflow, and `?nowebgl=1` fallback. Physical mobile devices and Seedance generated transition video sequences remain unverified until user provides the 4 clips. Local commit tagged `preview-zaowu-v2-cinema-2026-12-19` on `codex/zaowu-cinema`. Not pushed or deployed.
+
+### 2026-12-19 · 造物 V2 · 分镜 D 胶片风版（方案 1 + 方案 3 双模式切换）
+
+**User goal** — The user preferred Codex Storyboard D's moody overcast slate-silver live-action film aesthetic and asked to try both **方案 1** (new 16:9 text-free 5-act set matching Storyboard D's grading and restrained cobalt-pearl optics) and **方案 3** (crop all 4 Storyboard D panels, cleanly remove baked UI text/pills/dots, and upscale to 1920×1080) side-by-side.
+
+**Implementation**
+
+- Branched `codex/zaowu-filmic` from `codex/zaowu-cinema` (`5ed6c19`) into `/Users/fuhongbo/.codex/worktrees/zaowu-filmic/dream-showcase` (preview port `4408`).
+- Generated & normalized to 1920×1080 PNG + WebP: 5 cohesive Plan 1 plates (`public/assets/cinema/plan1/`, ~253 KB WebP) and 4 UI-removed Plan 3 restorations (`public/assets/cinema/plan3/`, ~202 KB WebP). Full-res archives saved in `ui web/交付物/造物_V2_分镜D风格对比/`.
+- Added `?set=plan1` / `?set=plan3` switcher pill (`src/timeline.js`, `index.html`, `src/styles/cinema.css`, `src/main.js`) and subtle analog 35mm film grain + deeper slate-silver vignette (`src/webgl/cinemaStage.js`) while keeping all 19 works (`6/3/2/8`), 4 `cold-chain` links, overlays, and `?nowebgl=1` fallback intact.
+
+**Checks & version** — Built `dist/index.html` (529.9 KB) via `npm run build` and verified `http://127.0.0.1:4408/` in headless Chrome (`SwiftShader`) for BOTH `?set=plan1` and `?set=plan3`: zero console/page/HTTP errors, `19` works, `4` cold-chain links, `p=38` recovery, Plan 3 4-act CTA flow, `?nowebgl=1&set=plan3` fallback, and simulated `390×844` / `320×640` mobile viewports with zero overflow. Physical phones remain untested. Local commit tagged `preview-zaowu-v2-filmic-2026-12-19` on `codex/zaowu-filmic`. Local only; not pushed or deployed.

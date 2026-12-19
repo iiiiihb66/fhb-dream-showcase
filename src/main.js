@@ -1,5 +1,6 @@
 import './styles/cinema.css';
 import {
+  ACTIVE_SET,
   ACTS,
   PLATE_URLS,
   SHAPE_WORKS,
@@ -155,6 +156,11 @@ function buildChapterNavs() {
 }
 buildChapterNavs();
 
+// Highlight active set switcher pill and align fallback plate
+document.getElementById('switch-plan1')?.classList.toggle('is-active', ACTIVE_SET === 'plan1');
+document.getElementById('switch-plan3')?.classList.toggle('is-active', ACTIVE_SET === 'plan3');
+if (fallbackImgEl) fallbackImgEl.src = PLATE_URLS[0];
+
 function renderActExtras(act) {
   if (act.id === 'shape') {
     const sw = SHAPE_WORKS[selectedShapeIdx] || SHAPE_WORKS[0];
@@ -183,7 +189,7 @@ function syncUI(pVal) {
     mobileChapterMenu.querySelectorAll('.mobile-ch-item').forEach((btn, i) => {
       btn.classList.toggle('is-active', i === activeAct.index);
     });
-    mobileChapterLabel.textContent = `${activeAct.num} / 05`;
+    mobileChapterLabel.textContent = `${activeAct.num} / ${String(ACTS.length).padStart(2, '0')}`;
     if (railNextBtn) {
       railNextBtn.textContent = activeAct.index < ACTS.length - 1 ? 'NEXT' : 'END';
       railNextBtn.disabled = activeAct.index >= ACTS.length - 1;
@@ -245,7 +251,13 @@ function syncUI(pVal) {
 function runAction(action, triggerEl) {
   switch (action) {
     case 'start-explore':
-      startAutoAdvance(25, 1300);
+      startAutoAdvance(ACTS[1]?.jumpP ?? 25, 1300);
+      break;
+    case 'open-about':
+      overlays.openAbout(triggerEl);
+      break;
+    case 'open-index':
+      overlays.openIndex('all', '', triggerEl);
       break;
     case 'open-selected-shape': {
       const targetWork = SHAPE_WORKS[selectedShapeIdx] || SHAPE_WORKS[0];
@@ -476,6 +488,8 @@ window.__ZAOWU_DEBUG__ = {
     reducedMotion,
     webglActive: Boolean(cinemaStage),
     mode: cinemaStage ? cinemaStage.getMode() : 'fallback',
+    activeSet: ACTIVE_SET,
+    actCount: ACTS.length,
     selectedShapeId: SHAPE_WORKS[selectedShapeIdx]?.id,
   }),
   openIndex: (cat, id) => overlays.openIndex(cat, id),

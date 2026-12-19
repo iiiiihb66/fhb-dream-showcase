@@ -1106,3 +1106,59 @@ a:focus-visible {
   outline: 2px solid #9ec0ff;
   outline-offset: 2px;
 }
+
+/* ==================== SET SWITCHER (PLAN 1 vs PLAN 3) ==================== */
+.set-switcher {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(34, 40, 50, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(14px);
+}
+
+.set-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: rgba(255, 255, 255, 0.78);
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.set-pill:hover {
+  color: #ffffff;
+}
+
+.set-pill.is-active {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+@media (max-width: 767px) {
+  .set-switcher {
+    position: fixed;
+    top: calc(max(16px, env(safe-area-inset-top)) + 50px);
+    left: max(16px, env(safe-area-inset-left));
+    z-index: 28;
+    padding: 3px;
+  }
+
+  .set-pill {
+    min-height: 28px;
+    padding: 0 10px;
+    font-size: 11px;
+  }
+
+  .memory-hotspots {
+    top: 108px;
+  }
+}
