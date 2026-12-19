@@ -60,6 +60,22 @@ function createCoastlineTexture() {
   return tex;
 }
 
+function createLiquidDropGeometry() {
+  const profile = [
+    [0.012, 0.43],
+    [0.075, 0.39],
+    [0.16, 0.3],
+    [0.235, 0.17],
+    [0.285, 0.025],
+    [0.274, -0.105],
+    [0.224, -0.225],
+    [0.15, -0.315],
+    [0.068, -0.37],
+    [0.012, -0.385],
+  ].map(([radius, y]) => new THREE.Vector2(radius, y));
+  return new THREE.LatheGeometry(profile, 48);
+}
+
 function createSwathTexture() {
   const c = document.createElement('canvas');
   c.width = 512;
@@ -258,7 +274,7 @@ export function buildAllActs(mats) {
 
   // Morphing liquid droplet / lens orb used in Act 01, Act 02 neck, Act 03 orb, Act 05 split, Replay
   const dropletGroup = new THREE.Group();
-  const dropletMesh = new THREE.Mesh(new THREE.SphereGeometry(0.28, 40, 32), mats.heroGlass);
+  const dropletMesh = new THREE.Mesh(createLiquidDropGeometry(), mats.heroGlass);
   dropletGroup.add(dropletMesh);
 
   // ==================== HERO HANDS ====================

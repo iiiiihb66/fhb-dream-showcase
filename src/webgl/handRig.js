@@ -1,21 +1,100 @@
 import * as THREE from 'three';
 
-function createTaperedSegment(length, rBottom, rTop, radialSeg = 22) {
-  const geo = new THREE.CylinderGeometry(rTop, rBottom, length, radialSeg);
-  geo.translate(0, length * 0.5, 0);
-  return geo;
+const RADIAL_SEGMENTS = 16;
+const TUBE_SEGMENTS = 28;
+
+function makeTubeGeometry() {
+  const ringSize = RADIAL_SEGMENTS + 1;
+  const ringCount = TUBE_SEGMENTS + 1;
+  const vertexCount = ringSize * ringCount;
+  const positions = new Float32Array(vertexCount * 3);
+  const indices = [];
+
+  for (let row = 0; row < TUBE_SEGMENTS; row++) {
+    for (let col = 0; col < RADIAL_SEGMENTS; col++) {
+      const a = row * ringSize + col;
+      const b = a + ringSize;
+      indices.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+
+  const startCap = vertexCount;
+  const endCap = vertexCount + 1;
+  for (let col = 0; col < RADIAL_SEGMENTS; col++) {
+    const first = col;
+    const next = col + 1;
+    const last = TUBE_SEGMENTS * ringSize + col;
+    const lastNext = last + 1;
+    indices.push(startCap, next, first, endCap, last, lastNext);
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array((vertexCount + 2) * 3), 3));
+  geometry.setIndex(indices);
+  return { geometry, vertexCount, ringSize, startCap, endCap };
 }
 
-/**
- * Procedural articulated 3D hand with palm metacarpal structure,
- * wrist forearm taper, 3-joint opposable thumb and 4 tapered 3-joint fingers.
- */
+function updateTube(tube, points, baseRadius) {
+  const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal', 0.42);
+  const frames = curve.computeFrenetFrames(TUBE_SEGMENTS, false);
+  const position = tube.geometry.attributes.position;
+  const temp = new THREE.Vector3();
+
+  for (let row = 0; row <= TUBE_SEGMENTS; row++) {
+    const t = row / TUBE_SEGMENTS;
+    const center = curve.getPointAt(t);
+    const tipFalloff = 0.46 + 0.54 * Math.sin(Math.PI * t) ** 0.38;
+    const jointBulge =
+      1 + 0.12 * Math.exp(-(((t - 0.34) / 0.075) ** 2)) + 0.1 * Math.exp(-(((t - 0.68) / 0.075) ** 2));
+    const radius = baseRadius * tipFalloff * jointBulge;
+
+    for (let col = 0; col <= RADIAL_SEGMENTS; col++) {
+      const angle = (col / RADIAL_SEGMENTS) * Math.PI * 2;
+      temp
+        .copy(frames.normals[row])
+        .multiplyScalar(Math.cos(angle) * radius)
+        .addScaledVector(frames.binormals[row], Math.sin(angle) * radius)
+        .add(center);
+      position.setXYZ(
+        row * tube.ringSize + col,
+        temp.x,
+        temp.y,
+        temp.z
+      );
+    }
+  }
+
+  const first = points[0];
+  const last = points[points.length - 1];
+  position.setXYZ(tube.startCap, first.x, first.y, first.z);
+  position.setXYZ(tube.endCap, last.x, last.y, last.z);
+  position.needsUpdate = true;
+  tube.geometry.computeVertexNormals();
+  tube.geometry.computeBoundingSphere();
+}
+
+function pointInPalm(palmGroup, object, localPoint = new THREE.Vector3()) {
+  palmGroup.updateWorldMatrix(true, false);
+  object.updateWorldMatrix(true, false);
+  const worldPoint = object.localToWorld(localPoint.clone());
+  return palmGroup.worldToLocal(worldPoint);
+}
+
+function createTubeMesh(parent, material, name, baseRadius) {
+  const tube = makeTubeGeometry();
+  const mesh = new THREE.Mesh(tube.geometry, material);
+  mesh.name = name;
+  mesh.frustumCulled = false;
+  parent.add(mesh);
+  return { ...tube, mesh, baseRadius };
+}
+
+/** Procedural glass hand with continuously skinned fingers and an opposable thumb. */
 export function createHandRig(material) {
   const root = new THREE.Group();
   const wrist = new THREE.Group();
   root.add(wrist);
 
-  // Forearm / wrist cuff tapering smoothly into palm
   const forearmGeo = new THREE.CylinderGeometry(0.32, 0.44, 1.35, 28);
   forearmGeo.translate(0, -0.78, 0);
   const forearm = new THREE.Mesh(forearmGeo, material);
@@ -26,7 +105,6 @@ export function createHandRig(material) {
   wristJoint.scale.set(1.15, 0.72, 0.68);
   wrist.add(wristJoint);
 
-  // Palm metacarpal block (sculpted rounded extrude with smooth bevel — no sharp box corners)
   const palmGroup = new THREE.Group();
   wrist.add(palmGroup);
 
@@ -45,10 +123,8 @@ export function createHandRig(material) {
     bevelThickness: 0.065,
   });
   palmExtrude.translate(0, 0, -0.07);
-  const palmMain = new THREE.Mesh(palmExtrude, material);
-  palmGroup.add(palmMain);
+  palmGroup.add(new THREE.Mesh(palmExtrude, material));
 
-  // Soft knuckle pads across top of palm
   const fingerConfigs = [
     { name: 'index', baseX: -0.31, baseY: 0.92, baseZ: 0.02, spreadZ: 0.08, segs: [0.42, 0.28, 0.22], r: 0.092 },
     { name: 'middle', baseX: -0.1, baseY: 0.96, baseZ: 0.02, spreadZ: 0.02, segs: [0.46, 0.31, 0.24], r: 0.096 },
@@ -57,147 +133,67 @@ export function createHandRig(material) {
   ];
 
   const fingers = {};
-  const sphereCache = {};
-  const getJointSphere = (radius) => {
-    const k = radius.toFixed(3);
-    if (!sphereCache[k]) sphereCache[k] = new THREE.SphereGeometry(radius, 20, 16);
-    return sphereCache[k];
-  };
-
+  const fingerTubes = {};
   for (const cfg of fingerConfigs) {
     const j1 = new THREE.Group();
     j1.position.set(cfg.baseX, cfg.baseY, cfg.baseZ);
     j1.rotation.z = cfg.spreadZ;
     palmGroup.add(j1);
 
-    const k1 = new THREE.Mesh(getJointSphere(cfg.r * 1.02), material);
-    j1.add(k1);
-
-    const seg1 = new THREE.Mesh(
-      createTaperedSegment(cfg.segs[0], cfg.r, cfg.r * 0.85),
-      material
-    );
-    j1.add(seg1);
-
     const j2 = new THREE.Group();
-    j2.position.set(0, cfg.segs[0], 0);
+    j2.position.y = cfg.segs[0];
     j1.add(j2);
-    j2.add(new THREE.Mesh(getJointSphere(cfg.r * 0.86), material));
-
-    const seg2 = new THREE.Mesh(
-      createTaperedSegment(cfg.segs[1], cfg.r * 0.85, cfg.r * 0.72),
-      material
-    );
-    j2.add(seg2);
-
     const j3 = new THREE.Group();
-    j3.position.set(0, cfg.segs[1], 0);
+    j3.position.y = cfg.segs[1];
     j2.add(j3);
-    j3.add(new THREE.Mesh(getJointSphere(cfg.r * 0.72), material));
-
-    const seg3 = new THREE.Mesh(
-      createTaperedSegment(cfg.segs[2], cfg.r * 0.72, cfg.r * 0.56),
-      material
-    );
-    j3.add(seg3);
-
-    const tip = new THREE.Mesh(getJointSphere(cfg.r * 0.56), material);
-    tip.position.set(0, cfg.segs[2], 0);
-    j3.add(tip);
-
     const tipMarker = new THREE.Object3D();
-    tipMarker.position.set(0, cfg.segs[2] + cfg.r * 0.52, 0);
+    tipMarker.position.y = cfg.segs[2];
     j3.add(tipMarker);
 
     fingers[cfg.name] = { j1, j2, j3, tipMarker };
+    fingerTubes[cfg.name] = createTubeMesh(palmGroup, material, `${cfg.name}-continuous-skin`, cfg.r);
   }
 
-  // Opposable thumb on -X side (index side)
+  const thenar = new THREE.Mesh(new THREE.SphereGeometry(0.19, 24, 18), material);
+  thenar.position.set(-0.35, 0.34, 0.02);
+  thenar.scale.set(0.86, 1.28, 0.78);
+  palmGroup.add(thenar);
+
   const thumbBase = new THREE.Group();
   thumbBase.position.set(-0.42, 0.28, 0.08);
   thumbBase.rotation.set(0.18, 0.45, 0.65);
   palmGroup.add(thumbBase);
-
-  const thenar = new THREE.Mesh(new THREE.SphereGeometry(0.19, 20, 16), material);
-  thenar.position.set(0.08, 0.1, 0.02);
-  thenar.scale.set(0.9, 1.35, 0.8);
-  thumbBase.add(thenar);
-
   const tj1 = new THREE.Group();
   tj1.position.set(0, 0.14, 0.02);
   thumbBase.add(tj1);
-  tj1.add(new THREE.Mesh(getJointSphere(0.105), material));
-  tj1.add(new THREE.Mesh(createTaperedSegment(0.32, 0.105, 0.088), material));
-
   const tj2 = new THREE.Group();
-  tj2.position.set(0, 0.32, 0);
+  tj2.position.y = 0.32;
   tj1.add(tj2);
-  tj2.add(new THREE.Mesh(getJointSphere(0.088), material));
-  tj2.add(new THREE.Mesh(createTaperedSegment(0.27, 0.088, 0.068), material));
-
-  const thumbTip = new THREE.Mesh(getJointSphere(0.068), material);
-  thumbTip.position.set(0, 0.27, 0);
-  tj2.add(thumbTip);
-
   const thumbTipMarker = new THREE.Object3D();
-  thumbTipMarker.position.set(0, 0.33, 0);
+  thumbTipMarker.position.y = 0.27;
   tj2.add(thumbTipMarker);
+  const thumbTube = createTubeMesh(palmGroup, material, 'thumb-continuous-skin', 0.095);
 
   const palmCenterMarker = new THREE.Object3D();
   palmCenterMarker.position.set(0, 0.56, 0.24);
   palmGroup.add(palmCenterMarker);
 
   const POSE_DEFS = {
-    point: {
-      index: [0.06, 0.05, 0.04],
-      middle: [0.68, 0.78, 0.54],
-      ring: [0.85, 0.92, 0.65],
-      pinky: [0.95, 0.95, 0.72],
-      thumb: [0.42, 0.48, 0.35], // thumb j1.x, tj1.x, tj2.x
-    },
-    press: {
-      index: [0.12, 0.08, 0.04],
-      middle: [0.76, 0.88, 0.62],
-      ring: [0.92, 0.98, 0.72],
-      pinky: [1.02, 1.04, 0.78],
-      thumb: [0.48, 0.52, 0.42],
-    },
-    pinch: {
-      index: [0.55, 0.58, 0.45],
-      middle: [0.75, 0.82, 0.58],
-      ring: [0.94, 0.95, 0.68],
-      pinky: [1.05, 1.02, 0.75],
-      thumb: [0.32, 0.22, 0.35],
-    },
-    cup: {
-      index: [0.28, 0.26, 0.18],
-      middle: [0.24, 0.24, 0.18],
-      ring: [0.26, 0.26, 0.2],
-      pinky: [0.32, 0.28, 0.22],
-      thumb: [0.16, 0.22, 0.18],
-    },
-    chase: {
-      index: [0.05, 0.06, 0.04],
-      middle: [0.46, 0.56, 0.42],
-      ring: [0.65, 0.74, 0.56],
-      pinky: [0.78, 0.82, 0.62],
-      thumb: [0.36, 0.38, 0.25],
-    },
-    touch: {
-      index: [0.08, 0.08, 0.05],
-      middle: [0.55, 0.64, 0.46],
-      ring: [0.74, 0.82, 0.58],
-      pinky: [0.85, 0.88, 0.65],
-      thumb: [0.34, 0.34, 0.28],
-    },
-    invite: {
-      index: [0.22, 0.22, 0.16],
-      middle: [0.2, 0.22, 0.16],
-      ring: [0.25, 0.26, 0.18],
-      pinky: [0.32, 0.3, 0.22],
-      thumb: [0.12, 0.18, 0.14],
-    },
+    point: { index: [0.06, 0.05, 0.04], middle: [0.68, 0.78, 0.54], ring: [0.85, 0.92, 0.65], pinky: [0.95, 0.95, 0.72], thumb: [0.42, 0.48, 0.35] },
+    press: { index: [0.12, 0.08, 0.04], middle: [0.76, 0.88, 0.62], ring: [0.92, 0.98, 0.72], pinky: [1.02, 1.04, 0.78], thumb: [0.48, 0.52, 0.42] },
+    pinch: { index: [0.55, 0.58, 0.45], middle: [0.75, 0.82, 0.58], ring: [0.94, 0.95, 0.68], pinky: [1.05, 1.02, 0.75], thumb: [0.32, 0.22, 0.35] },
+    cup: { index: [0.28, 0.26, 0.18], middle: [0.24, 0.24, 0.18], ring: [0.26, 0.26, 0.2], pinky: [0.32, 0.28, 0.22], thumb: [0.16, 0.22, 0.18] },
+    chase: { index: [0.05, 0.06, 0.04], middle: [0.46, 0.56, 0.42], ring: [0.65, 0.74, 0.56], pinky: [0.78, 0.82, 0.62], thumb: [0.36, 0.38, 0.25] },
+    touch: { index: [0.08, 0.08, 0.05], middle: [0.55, 0.64, 0.46], ring: [0.74, 0.82, 0.58], pinky: [0.85, 0.88, 0.65], thumb: [0.34, 0.34, 0.28] },
+    invite: { index: [0.22, 0.22, 0.16], middle: [0.2, 0.22, 0.16], ring: [0.25, 0.26, 0.18], pinky: [0.32, 0.3, 0.22], thumb: [0.12, 0.18, 0.14] },
   };
+
+  function refreshFinger(finger, tube) {
+    const points = [finger.j1, finger.j2, finger.j3, finger.tipMarker].map((node) =>
+      pointInPalm(palmGroup, node)
+    );
+    updateTube(tube, points, tube.baseRadius);
+  }
 
   function setPose(poseNameOrBlend, targetName, t = 0) {
     const A = typeof poseNameOrBlend === 'string' ? POSE_DEFS[poseNameOrBlend] : poseNameOrBlend;
@@ -209,13 +205,18 @@ export function createHandRig(material) {
       f.j1.rotation.x = THREE.MathUtils.lerp(a[0], b[0], t);
       f.j2.rotation.x = THREE.MathUtils.lerp(a[1], b[1], t);
       f.j3.rotation.x = THREE.MathUtils.lerp(a[2], b[2], t);
+      refreshFinger(f, fingerTubes[key]);
     }
+
     const ta = A.thumb;
     const tb = B.thumb;
     thumbBase.rotation.z = THREE.MathUtils.lerp(0.68 - ta[0] * 0.45, 0.68 - tb[0] * 0.45, t);
     tj1.rotation.x = THREE.MathUtils.lerp(ta[1], tb[1], t);
     tj2.rotation.x = THREE.MathUtils.lerp(ta[2], tb[2], t);
+    refreshFinger({ j1: thumbBase, j2: tj1, j3: tj2, tipMarker: thumbTipMarker }, thumbTube);
   }
+
+  setPose('point');
 
   return {
     root,

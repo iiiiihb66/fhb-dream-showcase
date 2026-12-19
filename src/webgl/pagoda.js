@@ -1,5 +1,51 @@
 import * as THREE from 'three';
 
+function createUpturnedOctagonalEaveGeometry(radius) {
+  const profile = [
+    [0.08, 0.105],
+    [0.42, 0.09],
+    [0.78, 0.062],
+    [1.08, 0.024],
+    [1.28, -0.012],
+    [1.32, -0.044],
+    [1.23, -0.064],
+    [1.02, -0.034],
+    [0.68, 0.006],
+    [0.1, 0.038],
+  ];
+  const sides = 8;
+  const positions = [];
+  const indices = [];
+
+  profile.forEach(([radial, y], ring) => {
+    for (let side = 0; side < sides; side++) {
+      const angle = (side / sides) * Math.PI * 2 + Math.PI / 8;
+      const raisedCorner = Math.max(0, -Math.cos(angle * 8));
+      const lift = ring >= 3 && ring <= 6 ? raisedCorner * (ring === 4 || ring === 5 ? 0.045 : 0.022) : 0;
+      const cornerStretch = ring >= 4 && ring <= 5 ? raisedCorner * 0.035 : 0;
+      const r = radius * (radial + cornerStretch);
+      positions.push(Math.sin(angle) * r, y + lift, Math.cos(angle) * r);
+    }
+  });
+
+  for (let ring = 0; ring < profile.length - 1; ring++) {
+    for (let side = 0; side < sides; side++) {
+      const nextSide = (side + 1) % sides;
+      const a = ring * sides + side;
+      const b = ring * sides + nextSide;
+      const c = (ring + 1) * sides + side;
+      const d = (ring + 1) * sides + nextSide;
+      indices.push(a, b, c, b, d, c);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 /**
  * Reusable miniature 4-tier octagonal porcelain pagoda with open ground-floor doorway,
  * 8 visible perimeter columns, curved octagonal eaves and spire.
@@ -44,10 +90,7 @@ export function createMiniPagoda(porcelainMat, glassMat) {
     }
 
     // Layered octagonal eave
-    const eave = new THREE.Mesh(
-      new THREE.ConeGeometry(r * 1.38, 0.13, 8),
-      porcelainMat
-    );
+    const eave = new THREE.Mesh(createUpturnedOctagonalEaveGeometry(r), porcelainMat);
     eave.position.y = curY + h + 0.03;
     group.add(eave);
 
