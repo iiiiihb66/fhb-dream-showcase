@@ -1,6 +1,6 @@
 # Personal portfolio · change log and handoff
 
-Last updated: 2026-12-18
+Last updated: 2026-12-19
 
 Project: iiiiihb66/fhb-dream-showcase
 
@@ -9,6 +9,7 @@ This document carries the portfolio decisions and current release state between 
 ## Current release state
 
 - Local 《造物》V2 greybox prototype, 2026-12-18. [Opening](http://127.0.0.1:4404/) · [Debug HUD](http://127.0.0.1:4404/?debug=1). Branch `codex/zaowu` in `/Users/fuhongbo/.codex/worktrees/zaowu/dream-showcase`, local tag `preview-zaowu-v2-whitebox-2026-12-18`, backup tag `preview-before-zaowu-2026-12-18` (pointing to `b9b53ae`). Local preview only; no push or deployment.
+- 《造物》V2 whitebox round 2, 2026-12-19. Branch `codex/zaowu-whitebox-round2` in `/Users/fuhongbo/.codex/worktrees/zaowu-round2/dream-showcase`, based on `main` (`66c5535`) with existing implementation `4ef9e5c` carried forward as `7f454d1`. Local preview `http://127.0.0.1:4412/`; port 4404 was occupied. Rebuild passed; browser access was declined by the local-origin approval gate, so no fresh screenshots or recording were captured. Existing keyframes, mobile simulations, demo video and acceptance report remain in the 2026-12-18 handoff directory and record that they came from simulated/headless Chromium. No push, merge or deployment.
 - Local 《浮冰》 study, 2026-12-16. [Home](http://127.0.0.1:4402/) · [Practice](http://127.0.0.1:4402/#skills) · [Projects](http://127.0.0.1:4402/#work). Branch `codex/floe`, commit tagged `preview-floe-2026-12-16`. Public sites remain unchanged.
 
 - Local Prism study, 2026-12-16. [Home](http://127.0.0.1:4400/) · [Skills](http://127.0.0.1:4400/#skills) · [Projects](http://127.0.0.1:4400/#work). Public sites remain unchanged.
@@ -193,6 +194,16 @@ The user asked to assign a new independent address to the Codex-built 《鲲游�
 **History.** Started from main 66c5535, reusing the content and gallery from 119e333. The pre-edit tag preview-before-prism-2026-12-16 is on 119e333. The local change is identified by commit title “Build a glass satellite and interactive project map for the portfolio” on codex/prism. No merge, push or deployment.
 
 **Checks.** Build with npm ci and npm run build. Use npm run preview on port 4400 or open dist/index.html directly. The inlined JS bundle exceeds Vite’s 500 kB warning threshold. Browser checks used Chrome with simulated desktop and phone viewports. Third-party access, physical phones and low-end GPU speeds were not verified. The generic landing-page checker’s initial report included template rules conflicting with this portfolio, notably single-screen sections, fixed column heights, captions and pinned scenes. The prototype keeps the long project list, award captions and pinned transition. No claim of passing the generic gate.
+
+### 2026-12-19 · 《造物》V2 白模复验工作树
+
+**User goal** — Continue the confirmed whitebox from `main`, preserve previous versions, keep it local, and provide a runtime, screenshots, a recording, mobile checks and a list of remaining work.
+
+**Actions** — Created `codex/zaowu-whitebox-round2` from `main` (`66c5535`) and carried the existing main-derived implementation forward without source changes. Reinstalled from the lockfile and rebuilt the standalone page. The source tree is identical to the tested 2026-12-18 implementation; the prior deliverable includes all 16 storyboard captures, 4 simulated mobile captures, a 38-second frame-synthesized walkthrough and its acceptance report.
+
+**Current run** — `npm ci`, `npm run build`, static checks of 8 acts / 16 checkpoints / 19 unique works (6/3/2/8) / local cover assets, and `git diff --check` passed. Vite started locally on port 4412 because 4404 was occupied. The browser origin approval gate declined access to `http://127.0.0.1:4412/` and instructed not to use another browser or indirect route; thus no new interaction, screenshot, recording or mobile viewport verification was performed in this round. Existing screenshots and video are inherited evidence from the identical commit, not new captures.
+
+**Version and status** — Backup tag `preview-before-zaowu-whitebox-round2-2026-12-19` points to `main`. This is a local-only record; not pushed, merged or deployed. Fresh browser evidence is blocked pending user resolution of local-origin authorization.
 
 ## Project map for the next AI
 
