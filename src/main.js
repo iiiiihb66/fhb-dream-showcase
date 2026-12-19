@@ -1,6 +1,5 @@
 import './styles/cinema.css';
 import {
-  ACTIVE_SET,
   ACTS,
   PLATE_URLS,
   SHAPE_WORKS,
@@ -12,7 +11,7 @@ import {
   pToScrollY,
 } from './timeline.js';
 import { CONTACT_DATA } from './data/catalog.js';
-import { createCinemaStage } from './webgl/cinemaStage.js';
+import { createDLayeredStage } from './webgl/dLayeredStage.js';
 import { createOverlayManager } from './ui/overlays.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -54,10 +53,11 @@ let pTarget = 0;
 let pSmooth = 0;
 let frozen = false;
 let autoAnim = null;
-let cinemaStage = null;
+let stage = null;
 let currentActId = '';
 let lastRailIdx = -1;
 let selectedShapeIdx = 0;
+const lastHotspotStyle = {};
 
 function cancelAutoAnim() {
   if (autoAnim) {
@@ -75,8 +75,8 @@ function jumpToP(targetP, { smooth = false } = {}) {
     top: pToScrollY(clamped),
     behavior: smooth && !reducedMotion ? 'smooth' : 'instant',
   });
-  cinemaStage?.setState({ p: clamped });
-  cinemaStage?.renderOnce();
+  stage?.setState({ p: clamped });
+  stage?.renderOnce();
   syncUI(clamped);
 }
 
@@ -110,20 +110,21 @@ const overlays = createOverlayManager({
     pTarget = savedP;
     pSmooth = savedP;
     window.scrollTo(0, pToScrollY(savedP));
-    cinemaStage?.setState({ p: savedP });
-    cinemaStage?.renderOnce();
+    stage?.setState({ p: savedP });
+    stage?.renderOnce();
     syncUI(savedP);
   },
   getSceneSnapshot: () => ({ selectedShapeIdx }),
   restoreSceneSnapshot: (snap) => {
     if (typeof snap?.selectedShapeIdx === 'number') {
       selectedShapeIdx = snap.selectedShapeIdx;
-      renderActExtras(ACTS[1]);
+      stage?.setState({ selectedShapeIdx });
+      if (currentActId === 'shape') renderActExtras(ACTS[1]);
     }
   },
   onFreezeChange: (val) => {
     frozen = val;
-    cinemaStage?.setState({ frozen: val });
+    stage?.setState({ frozen: val });
     actCopyEl.inert = val;
     if (memoryHotspotsEl) memoryHotspotsEl.inert = val;
   },
@@ -156,9 +157,6 @@ function buildChapterNavs() {
 }
 buildChapterNavs();
 
-// Highlight active set switcher pill and align fallback plate
-document.getElementById('switch-plan1')?.classList.toggle('is-active', ACTIVE_SET === 'plan1');
-document.getElementById('switch-plan3')?.classList.toggle('is-active', ACTIVE_SET === 'plan3');
 if (fallbackImgEl) fallbackImgEl.src = PLATE_URLS[0];
 
 function renderActExtras(act) {
@@ -179,6 +177,22 @@ function renderActExtras(act) {
   }
 }
 
+function updateHotspotPositions() {
+  if (!stage || memoryHotspotsEl.hidden) return;
+  const coords = stage.getHotspotScreenCoords();
+  memoryHotspotsEl.querySelectorAll('.mem-hotspot-btn').forEach((btn) => {
+    const tab = btn.dataset.hotspotTab;
+    const pos = coords[tab];
+    if (!pos) return;
+    const sig = `${pos.left}|${pos.top}`;
+    if (lastHotspotStyle[tab] !== sig) {
+      lastHotspotStyle[tab] = sig;
+      btn.style.left = pos.left;
+      btn.style.top = pos.top;
+    }
+  });
+}
+
 function syncUI(pVal) {
   const activeAct = getActiveActByP(pVal);
   if (activeAct.index !== lastRailIdx) {
@@ -195,7 +209,7 @@ function syncUI(pVal) {
       railNextBtn.disabled = activeAct.index >= ACTS.length - 1;
       railNextBtn.style.opacity = activeAct.index < ACTS.length - 1 ? '0.82' : '0.36';
     }
-    if (!cinemaStage && fallbackImgEl) {
+    if (!stage && fallbackImgEl) {
       fallbackImgEl.src = PLATE_URLS[activeAct.index] || PLATE_URLS[0];
     }
   }
@@ -239,9 +253,10 @@ function syncUI(pVal) {
   const showHotspots = act.id === 'memory' && opacity > 0.65 && !frozen;
   memoryHotspotsEl.hidden = !showHotspots;
   memoryHotspotsEl.style.opacity = showHotspots ? String(opacity) : '0';
+  if (showHotspots) updateHotspotPositions();
 
   if (debugMode) {
-    dbgModeTag.textContent = cinemaStage ? cinemaStage.getMode() : 'fallback';
+    dbgModeTag.textContent = stage ? stage.getMode() : 'fallback';
     dbgP.textContent = pVal.toFixed(1);
     dbgAct.textContent = `${activeAct.num} ${activeAct.name}`;
     dbgScrubP.value = String(pVal);
@@ -251,7 +266,7 @@ function syncUI(pVal) {
 function runAction(action, triggerEl) {
   switch (action) {
     case 'start-explore':
-      startAutoAdvance(ACTS[1]?.jumpP ?? 25, 1300);
+      startAutoAdvance(ACTS[1]?.jumpP ?? 16.5, 1300);
       break;
     case 'open-about':
       overlays.openAbout(triggerEl);
@@ -287,7 +302,7 @@ function runAction(action, triggerEl) {
       }
       break;
     case 'replay-loop':
-      startAutoAdvance(0, 1400);
+      startAutoAdvance(0, 1500);
       break;
   }
 }
@@ -302,25 +317,25 @@ if (forceNoWebGL) {
   activateFallbackMode();
 } else {
   try {
-    cinemaStage = createCinemaStage(canvas);
+    stage = createDLayeredStage(canvas);
     canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
-      cinemaStage = null;
+      stage = null;
       activateFallbackMode();
     });
-    cinemaStage.setState({ reducedMotion });
-    cinemaStage.startLoop(() => {
+    stage.setState({ reducedMotion, selectedShapeIdx });
+    stage.startLoop(() => {
       if (reducedMotion) {
         pSmooth = pTarget;
       } else {
         const diff = pTarget - pSmooth;
         pSmooth = Math.abs(diff) < 0.02 ? pTarget : pSmooth + diff * 0.18;
       }
-      cinemaStage.setState({ p: pSmooth });
+      stage.setState({ p: pSmooth });
       syncUI(pSmooth);
     });
   } catch (err) {
-    console.warn('[zaowu-cinema] WebGL fallback active:', err);
+    console.warn('[zaowu-d8-layered] WebGL fallback active:', err);
     activateFallbackMode();
   }
 }
@@ -366,6 +381,7 @@ document.addEventListener('click', (e) => {
   const shapeBtn = e.target.closest('[data-shape-idx]');
   if (shapeBtn) {
     selectedShapeIdx = parseInt(shapeBtn.dataset.shapeIdx, 10) || 0;
+    stage?.setState({ selectedShapeIdx });
     renderActExtras(ACTS[1]);
     return;
   }
@@ -374,6 +390,21 @@ document.addEventListener('click', (e) => {
   if (hsBtn) {
     overlays.openMemory(hsBtn.dataset.hotspotTab, hsBtn);
   }
+});
+
+memoryHotspotsEl?.addEventListener('pointerover', (e) => {
+  const hsBtn = e.target.closest('[data-hotspot-tab]');
+  if (hsBtn) stage?.setState({ hoveredHotspot: hsBtn.dataset.hotspotTab });
+});
+memoryHotspotsEl?.addEventListener('pointerout', (e) => {
+  if (e.target.closest('[data-hotspot-tab]')) stage?.setState({ hoveredHotspot: null });
+});
+memoryHotspotsEl?.addEventListener('focusin', (e) => {
+  const hsBtn = e.target.closest('[data-hotspot-tab]');
+  if (hsBtn) stage?.setState({ hoveredHotspot: hsBtn.dataset.hotspotTab });
+});
+memoryHotspotsEl?.addEventListener('focusout', () => {
+  stage?.setState({ hoveredHotspot: null });
 });
 
 [actPrimaryBtn, actSecondaryBtn, actTertiaryBtn].forEach((btn) => {
@@ -388,7 +419,7 @@ window.addEventListener(
   () => {
     if (frozen) return;
     pTarget = scrollYToP(window.scrollY);
-    if (!cinemaStage) {
+    if (!stage) {
       pSmooth = pTarget;
       syncUI(pTarget);
     }
@@ -401,8 +432,8 @@ window.addEventListener(
 });
 
 window.addEventListener('pointermove', (e) => {
-  if (!frozen && cinemaStage) {
-    cinemaStage.handlePointerMove(e.clientX, e.clientY);
+  if (!frozen && stage) {
+    stage.handlePointerMove(e.clientX, e.clientY);
   }
 });
 
@@ -429,24 +460,24 @@ document.addEventListener('keydown', (e) => {
 
 window.addEventListener('resize', () => {
   const savedP = pTarget;
-  cinemaStage?.resize();
+  stage?.resize();
   if (!frozen) {
     window.scrollTo(0, pToScrollY(savedP));
     pTarget = savedP;
     pSmooth = savedP;
-    cinemaStage?.setState({ p: savedP });
-    cinemaStage?.renderOnce();
+    stage?.setState({ p: savedP });
+    stage?.renderOnce();
     syncUI(savedP);
   }
 });
 
 document.addEventListener('visibilitychange', () => {
-  cinemaStage?.setState({ hidden: document.hidden });
+  stage?.setState({ hidden: document.hidden });
 });
 
 reducedMotionQuery.addEventListener('change', (e) => {
   reducedMotion = e.matches;
-  cinemaStage?.setState({ reducedMotion });
+  stage?.setState({ reducedMotion });
 });
 
 function handleInitialRoute() {
@@ -478,6 +509,21 @@ window.__ZAOWU_DEBUG__ = {
   setP(p) {
     jumpToP(p);
   },
+  setPointer(nx, ny) {
+    stage?.setPointerNorm(nx, ny, true);
+    updateHotspotPositions();
+  },
+  setHoveredHotspot(tab) {
+    stage?.setState({ hoveredHotspot: tab || null });
+    stage?.renderOnce();
+  },
+  setSelectedShape(idx) {
+    selectedShapeIdx = idx;
+    stage?.setState({ selectedShapeIdx: idx });
+    if (currentActId === 'shape') renderActExtras(ACTS[1]);
+    stage?.renderOnce();
+  },
+  getLayerScreenPositions: () => (stage ? stage.getLayerScreenPositions() : {}),
   getState: () => ({
     pTarget,
     pSmooth,
@@ -486,9 +532,8 @@ window.__ZAOWU_DEBUG__ = {
     overlayDepth: overlays.getStackDepth(),
     overlayTop: overlays.getTopName(),
     reducedMotion,
-    webglActive: Boolean(cinemaStage),
-    mode: cinemaStage ? cinemaStage.getMode() : 'fallback',
-    activeSet: ACTIVE_SET,
+    webglActive: Boolean(stage),
+    mode: stage ? stage.getMode() : 'fallback',
     actCount: ACTS.length,
     selectedShapeId: SHAPE_WORKS[selectedShapeIdx]?.id,
   }),

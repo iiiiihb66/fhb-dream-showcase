@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/inline-build.mjs",
-    "preview": "python3 -m http.server 4408 --bind 127.0.0.1 --directory dist",
+    "preview": "python3 -m http.server 4409 --bind 127.0.0.1 --directory dist",
     "extract-frames": "node scripts/extract-frames.mjs"
   },
   "dependencies": {

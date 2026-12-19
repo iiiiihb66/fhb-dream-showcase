@@ -37,17 +37,17 @@ body.modal-open {
   overflow: hidden;
 }
 
-/* Native scroll track for smooth scrub across 5 acts (650dvh desktop, 580dvh mobile) */
+/* Native scroll track for smooth scrub across 8 acts (960dvh desktop, 840dvh mobile) */
 .scroll-track {
   position: relative;
   width: 100%;
-  height: 650dvh;
+  height: 960dvh;
   pointer-events: none;
 }
 
 @media (max-width: 767px) {
   .scroll-track {
-    height: 580dvh;
+    height: 840dvh;
   }
 }
 

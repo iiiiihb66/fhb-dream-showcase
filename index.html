@@ -11,12 +11,12 @@
       window.location.replace(preview);
     }
   </script>
-  <title>造物 V2 · 分镜 D 胶片风版 · 傅鸿博</title>
-  <meta name="description" content="傅鸿博个人作品集《造物》V2：五幕光学交互体验、19 件精选作品索引、获奖实证与联系方式。" />
+  <title>造物 V2 · 分镜 D 八幕分层穿塔版 · 傅鸿博</title>
+  <meta name="description" content="傅鸿博个人作品集《造物》V2 终极旗舰版：八幕 2.5D 分层穿塔交互、造物者人物视差、指尖相遇、19 件精选作品索引与 Flow 视频混合接口。" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='11' fill='none' stroke='%23e8eef7' stroke-width='2'/><circle cx='16' cy='16' r='4.5' fill='%231647d6'/></svg>" />
 </head>
 <body>
-  <!-- Native vertical scroll timeline track (no legacy long page after Act 05) -->
+  <!-- Native vertical scroll timeline track across 8 acts (960dvh desktop, 840dvh mobile) -->
   <div id="scroll-track" class="scroll-track" aria-hidden="true"></div>
 
   <!-- Fixed full-viewport cinema stage -->
@@ -25,25 +25,21 @@
 
     <!-- Crisp static fallback when WebGL is disabled/unavailable (?nowebgl=1) -->
     <div id="fallback-stage" class="fallback-stage" hidden aria-hidden="true">
-      <img id="fallback-plate-img" src="./assets/cinema/plan1/01-touch.webp" alt="" />
+      <img id="fallback-plate-img" src="./assets/cinema/d8-plates/01.webp" alt="" />
     </div>
 
     <!-- Whisper-soft full-height left optical feather (zero dark rectangle box) -->
     <div class="left-atmosphere" aria-hidden="true"></div>
 
-    <!-- Persistent minimal top navigation (Milkinside Mural editorial clarity) -->
+    <!-- Persistent minimal top navigation -->
     <header class="top-shell">
       <button id="brand-home-btn" class="brand-btn" type="button" aria-label="回到第一幕">
         FU HONGBO
       </button>
-      <nav class="set-switcher" aria-label="切换视觉方案">
-        <a id="switch-plan1" class="set-pill" href="?set=plan1">方案 1 · 五幕重绘</a>
-        <a id="switch-plan3" class="set-pill" href="?set=plan3">方案 3 · 原图去字</a>
-      </nav>
       <div class="top-actions">
         <button id="top-about-btn" class="nav-link-btn" type="button">关于</button>
         <button id="mobile-chapter-btn" class="mobile-chapter-btn" type="button" aria-expanded="false" aria-controls="mobile-chapter-menu">
-          <span id="mobile-chapter-label">01 / 05</span>
+          <span id="mobile-chapter-label">01 / 08</span>
         </button>
         <button id="open-index-btn" class="index-pill" type="button">
           <span>作品索引</span><span aria-hidden="true">↗</span>
@@ -54,13 +50,13 @@
     <!-- Mobile chapter popover menu -->
     <nav id="mobile-chapter-menu" class="mobile-chapter-menu" aria-label="章节跳转" hidden></nav>
 
-    <!-- Desktop right 5-dot rail + NEXT indicator -->
-    <aside class="right-rail-wrap" aria-label="五幕进度导航">
+    <!-- Desktop right 8-dot rail + NEXT indicator -->
+    <aside class="right-rail-wrap" aria-label="八幕进度导航">
       <button id="rail-next-btn" class="rail-next-btn" type="button" title="进入下一幕">NEXT</button>
       <nav id="chapter-rail" class="chapter-rail"></nav>
     </aside>
 
-    <!-- Floating Act 04 optical lens hotspots on right -->
+    <!-- Floating Act 05 optical lens hotspots on right -->
     <div id="memory-hotspots" class="memory-hotspots" hidden></div>
 
     <!-- Foreground pure white editorial typography (zero dark card scrim) -->
@@ -89,7 +85,7 @@
 
     <!-- Optional ?debug=1 telemetry HUD (hidden by default) -->
     <aside id="debug-hud" class="debug-hud" hidden aria-label="光学阶段调试">
-      <div class="dbg-row"><strong>《造物》V2 分镜 D 版</strong><span id="dbg-mode-tag">filmic</span></div>
+      <div class="dbg-row"><strong>《造物》V2 · D8 分层穿塔</strong><span id="dbg-mode-tag">d8-layered</span></div>
       <div class="dbg-grid">
         <span>p: <b id="dbg-p">0.0</b>%</span>
         <span>幕次: <b id="dbg-act">01</b></span>
@@ -126,13 +122,13 @@
     </div>
   </div>
 
-  <!-- ==================== LAYER 1B: ACT 04 MEMORY SHEET ==================== -->
+  <!-- ==================== LAYER 1B: ACT 05 MEMORY SHEET ==================== -->
   <div id="memory-overlay" class="overlay-layer" role="dialog" aria-modal="true" aria-labelledby="mem-title" hidden>
     <div class="overlay-backdrop" data-close-layer="memory"></div>
     <div class="overlay-panel memory-panel">
       <header class="overlay-head">
         <div>
-          <p class="overlay-kicker">ACT 04 · 记忆与实证</p>
+          <p class="overlay-kicker">ACT 05 · 记忆与实证</p>
           <h2 id="mem-title" class="overlay-title">影像、获奖与分享</h2>
         </div>
         <button class="icon-close-btn" type="button" data-close-layer="memory">关闭 [Esc]</button>
