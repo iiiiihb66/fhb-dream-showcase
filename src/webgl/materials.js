@@ -88,6 +88,19 @@ export function createMaterials() {
     envMapIntensity: 1.65,
   });
 
+  const handGlass = new THREE.MeshPhysicalMaterial({
+    color: 0xd8e5f5,
+    roughness: 0.17,
+    metalness: 0.02,
+    transparent: true,
+    opacity: 0.44,
+    depthWrite: false,
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.12,
+    envMapIntensity: 1.25,
+    side: THREE.DoubleSide,
+  });
+
   const frostedGlass = new THREE.MeshPhysicalMaterial({
     color: 0xc2ccd8,
     roughness: 0.42,
@@ -157,6 +170,7 @@ export function createMaterials() {
     glass,
     glassEdge,
     heroGlass,
+    handGlass,
     frostedGlass,
     matteGrey,
     darkSlate,

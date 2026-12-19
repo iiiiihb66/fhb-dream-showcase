@@ -262,7 +262,7 @@ export function buildAllActs(mats) {
   dropletGroup.add(dropletMesh);
 
   // ==================== HERO HANDS ====================
-  const glassHand = createHandRig(mats.glass);
+  const glassHand = createHandRig(mats.handGlass);
   const matteHand = createHandRig(mats.matteGrey);
 
   // ==================== ACT 01: TOUCH & MEMBRANE ====================

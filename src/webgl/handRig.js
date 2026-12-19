@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-function createTaperedSegment(length, rBottom, rTop, radialSeg = 14) {
+function createTaperedSegment(length, rBottom, rTop, radialSeg = 22) {
   const geo = new THREE.CylinderGeometry(rTop, rBottom, length, radialSeg);
   geo.translate(0, length * 0.5, 0);
   return geo;
@@ -16,13 +16,13 @@ export function createHandRig(material) {
   root.add(wrist);
 
   // Forearm / wrist cuff tapering smoothly into palm
-  const forearmGeo = new THREE.CylinderGeometry(0.32, 0.44, 1.35, 20);
+  const forearmGeo = new THREE.CylinderGeometry(0.32, 0.44, 1.35, 28);
   forearmGeo.translate(0, -0.78, 0);
   const forearm = new THREE.Mesh(forearmGeo, material);
   forearm.scale.set(1.15, 1, 0.68);
   wrist.add(forearm);
 
-  const wristJoint = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), material);
+  const wristJoint = new THREE.Mesh(new THREE.SphereGeometry(0.28, 24, 18), material);
   wristJoint.scale.set(1.15, 0.72, 0.68);
   wrist.add(wristJoint);
 
@@ -39,7 +39,7 @@ export function createHandRig(material) {
   const palmExtrude = new THREE.ExtrudeGeometry(palmShape, {
     depth: 0.14,
     bevelEnabled: true,
-    bevelSegments: 5,
+    bevelSegments: 8,
     steps: 1,
     bevelSize: 0.065,
     bevelThickness: 0.065,
@@ -60,7 +60,7 @@ export function createHandRig(material) {
   const sphereCache = {};
   const getJointSphere = (radius) => {
     const k = radius.toFixed(3);
-    if (!sphereCache[k]) sphereCache[k] = new THREE.SphereGeometry(radius, 14, 10);
+    if (!sphereCache[k]) sphereCache[k] = new THREE.SphereGeometry(radius, 20, 16);
     return sphereCache[k];
   };
 
@@ -118,7 +118,7 @@ export function createHandRig(material) {
   thumbBase.rotation.set(0.18, 0.45, 0.65);
   palmGroup.add(thumbBase);
 
-  const thenar = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 12), material);
+  const thenar = new THREE.Mesh(new THREE.SphereGeometry(0.19, 20, 16), material);
   thenar.position.set(0.08, 0.1, 0.02);
   thenar.scale.set(0.9, 1.35, 0.8);
   thumbBase.add(thenar);
