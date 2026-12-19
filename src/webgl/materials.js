@@ -5,6 +5,16 @@ export function createStudioEnvironment(renderer) {
   const envScene = new THREE.Scene();
   envScene.background = new THREE.Color(0x6d7989);
 
+  const addPanel = (width, height, color, position, target = new THREE.Vector3(0, 0, 0)) => {
+    const panel = new THREE.Mesh(
+      new THREE.PlaneGeometry(width, height),
+      new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })
+    );
+    panel.position.copy(position);
+    panel.lookAt(target);
+    envScene.add(panel);
+  };
+
   // Overhead diagonal softbox + opposite fill + cool rim for crisp glass/ceramic edge readability
   const keyPanel = new THREE.Mesh(
     new THREE.PlaneGeometry(14, 14),
@@ -37,6 +47,11 @@ export function createStudioEnvironment(renderer) {
   accentStrip.position.set(5, 7, 7);
   accentStrip.lookAt(0, 0, 0);
   envScene.add(accentStrip);
+
+  // Narrow softboxes create long controlled highlights that reveal glass curvature.
+  addPanel(1.1, 10, 0xffffff, new THREE.Vector3(-5.5, 1.5, 3.8));
+  addPanel(1.6, 8, 0xc8dcff, new THREE.Vector3(5.2, 2.4, 1.5));
+  addPanel(5.5, 1.15, 0xe7efff, new THREE.Vector3(-0.5, 5.8, -2.2));
 
   const target = pmrem.fromScene(envScene, 0.04);
   pmrem.dispose();
