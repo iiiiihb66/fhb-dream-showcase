@@ -6,54 +6,64 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 const videoDir = path.join(root, 'public/assets/cinema/videos');
-const seqDir = path.join(root, 'public/assets/cinema/seq');
+const seqRoot = path.join(root, 'public/assets/cinema/seq');
 const cfgPath = path.join(root, 'src/data/sequenceConfig.js');
 
-const expected = ['t01-02.mp4', 't02-03.mp4', 't03-04.mp4', 't04-05.mp4'];
-const missing = expected.filter((f) => !fs.existsSync(path.join(videoDir, f)));
+const SEGMENT_MAP = [
+  { key: '0-1', file: 't01-02.mp4' },
+  { key: '1-2', file: 't02-03.mp4' },
+  { key: '2-3', file: 't03-04.mp4' },
+  { key: '3-4', file: 't04-05.mp4' },
+];
 
-if (missing.length > 0) {
-  console.error('[extract-frames] Missing transition clips in public/assets/cinema/videos/:', missing);
-  process.exit(1);
+fs.mkdirSync(videoDir, { recursive: true });
+fs.rmSync(seqRoot, { recursive: true, force: true });
+fs.mkdirSync(seqRoot, { recursive: true });
+
+const segments = {};
+let totalFrames = 0;
+
+for (const seg of SEGMENT_MAP) {
+  const mp4Path = path.join(videoDir, seg.file);
+  if (!fs.existsSync(mp4Path) || fs.statSync(mp4Path).size < 1024) {
+    console.log(`[extract-frames] Skipping missing/empty clip ${seg.file}`);
+    continue;
+  }
+
+  const outDir = path.join(seqRoot, seg.key);
+  fs.mkdirSync(outDir, { recursive: true });
+
+  console.log(`[extract-frames] Extracting ${seg.file} -> seq/${seg.key}/ ...`);
+  execFileSync(
+    'ffmpeg',
+    [
+      '-y',
+      '-i', mp4Path,
+      '-vf', 'fps=20,scale=1280:720:flags=lanczos',
+      '-c:v', 'libwebp',
+      '-quality', '84',
+      '-compression_level', '4',
+      path.join(outDir, 'f_%04d.webp'),
+    ],
+    { stdio: 'inherit' }
+  );
+
+  const frames = fs
+    .readdirSync(outDir)
+    .filter((f) => /^f_\d{4}\.webp$/.test(f))
+    .sort();
+
+  if (frames.length > 1) {
+    segments[seg.key] = {
+      path: `./assets/cinema/seq/${seg.key}/`,
+      count: frames.length,
+    };
+    totalFrames += frames.length;
+  }
 }
 
-fs.rmSync(seqDir, { recursive: true, force: true });
-fs.mkdirSync(seqDir, { recursive: true });
+const segCount = Object.keys(segments).length;
+const out = `export const SEQUENCE_CONFIG = {\n  enabled: ${segCount > 0},\n  ext: 'webp',\n  segments: ${JSON.stringify(segments, null, 2).replace(/\n/g, '\n  ')},\n};\n`;
+fs.writeFileSync(cfgPath, out, 'utf8');
 
-const concatList = path.join(seqDir, '_concat.txt');
-fs.writeFileSync(
-  concatList,
-  expected.map((f) => `file '${path.join(videoDir, f).replace(/'/g, "'\\''")}'`).join('\n'),
-  'utf8'
-);
-
-execFileSync(
-  'ffmpeg',
-  [
-    '-y',
-    '-f', 'concat',
-    '-safe', '0',
-    '-i', concatList,
-    '-vf', 'fps=18,scale=1280:720:flags=lanczos',
-    '-c:v', 'libwebp',
-    '-quality', '82',
-    '-compression_level', '4',
-    path.join(seqDir, 'f_%04d.webp'),
-  ],
-  { stdio: 'inherit' }
-);
-
-fs.unlinkSync(concatList);
-
-const frames = fs
-  .readdirSync(seqDir)
-  .filter((f) => /^f_\d{4}\.webp$/.test(f))
-  .sort();
-
-fs.writeFileSync(
-  cfgPath,
-  `export const SEQUENCE_CONFIG = {\n  enabled: ${frames.length > 1},\n  frameCount: ${frames.length},\n  basePath: './assets/cinema/seq/',\n  ext: 'webp',\n};\n`,
-  'utf8'
-);
-
-console.log(`[extract-frames] Extracted ${frames.length} WebP frames into public/assets/cinema/seq/ and updated src/data/sequenceConfig.js`);
+console.log(`[extract-frames] Done: ${segCount}/4 video segments active (${totalFrames} total WebP frames).`);
